@@ -41,7 +41,8 @@ updates, and some preview tools.
 | Close Current Environment | ✅; environments also close themselves when you press Return |
 | Command Completion (Esc), `CommandCompletion.txt` | Reimagined: suggestions appear as you type; Esc still asks for them. The same file format is read |
 | Citation completion (through BibDesk) | Reimagined: built in. Keys come from the `.bib` files the document names and any others in its folder; BibDesk isn't needed |
-| Marks (•), Next/Previous Mark | ✅; Tab also hops between marks after an insertion |
+| Marks (•), Next/Previous Mark | ✅ on ⌃⌘→ and ⌃⌘← (TeXShop's ⌃⌘F is macOS's Enter Full Screen); Tab also hops between marks after an insertion |
+| Custom menu shortcuts (`KeyEquivalents.plist`) | Reimagined: Settings ▸ Shortcuts, with a recorder and conflict warnings. The plist isn't read |
 | Key Bindings (`autocompletion.plist`) | ✅ same file format |
 | Tags menu, Labels menu | Reimagined: minimap, the section menu in the status line, the Go menu, and ⌘K |
 | Paste as Comment, Line Number… | ✅ (Go to Line lives in the command palette: `:42`) |

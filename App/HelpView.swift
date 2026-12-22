@@ -35,6 +35,10 @@ enum HelpContent {
                 "⌨ ⌥⌘1 / 2 / 3 | Source only, both, preview only",
                 "⌨ ⇧⌘C | Show or hide the console",
             ]),
+            .init(heading: "Keyboard shortcuts", body: [
+                "Every menu command’s shortcut is listed in **Settings ▸ Shortcuts**. Click one and press new keys to change it; a warning appears if two commands share the same keys or macOS already uses them.",
+                "Shortcuts for your own macros are set in the Macro Editor.",
+            ]),
         ]),
         HelpTopic(title: "Typesetting and Engines", systemImage: "play.rectangle", summary: "Engines, bibliographies, directives in the file, and projects with several files.", sections: [
             .init(heading: "Choosing an engine", body: [
@@ -64,6 +68,7 @@ enum HelpContent {
                 "⌨ ↑ ↓ | Choose another",
                 "⌨ Esc | Dismiss; press again to ask for suggestions",
                 "After a snippet is inserted, **Tab** jumps between its • placeholders.",
+                "⌨ ⌃⌘→ / ⌃⌘← | Next and previous • mark anywhere in the file",
             ]),
             .init(heading: "Typing helpers", body: [
                 "Brackets close themselves. Pressing Return after `\\begin{…}` adds the matching `\\end{…}`. Typing certain characters inserts their TeX form (∞ becomes `\\infty`); edit the list from **Source ▸ Key Bindings**.",

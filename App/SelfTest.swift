@@ -131,6 +131,21 @@ enum SelfTest {
         check("drop inserts \\includegraphics",
               SourceTextView.insertion(for: URL(fileURLWithPath: "/p/fig/a.png"), relativeTo: URL(fileURLWithPath: "/p")) == "\\includegraphics[width=\\linewidth]{fig/a.png}")
 
+        // Shortcuts
+        let unparsed = Shortcuts.commands.filter { Shortcuts.parse($0.defaultKeys) == nil }.map(\.id)
+        check("every default shortcut parses", unparsed.isEmpty, "\(unparsed)")
+        let defaults = Shortcuts.commands.map(\.defaultKeys)
+        let duplicates = Set(defaults.filter { key in defaults.filter { $0 == key }.count > 1 })
+        check("no two commands share a default", duplicates.isEmpty, "\(duplicates)")
+        let clashes = Shortcuts.commands.filter { Shortcuts.reserved[$0.defaultKeys] != nil }.map { "\($0.title) \($0.defaultKeys)" }
+        check("no default collides with macOS", clashes.isEmpty, "\(clashes)")
+        check("next mark moved off full screen", Shortcuts.commands.first { $0.id == "next-mark" }?.defaultKeys == "⌃⌘→")
+        if let s = Shortcuts.parse("⌃⌥⌘→") {
+            check("notation parses modifiers and arrows", s.key == .rightArrow && s.modifiers == [.control, .option, .command])
+        } else {
+            check("notation parses modifiers and arrows", false)
+        }
+
         print(failures == 0 ? "ALL PASSED" : "\(failures) FAILED")
         exit(failures == 0 ? 0 : 1)
     }

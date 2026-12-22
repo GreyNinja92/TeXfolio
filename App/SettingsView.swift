@@ -9,6 +9,7 @@ struct SettingsView: View {
             Tab("Appearance", systemImage: "paintpalette") { AppearanceSettingsPane() }
             Tab("Typesetting", systemImage: "play.rectangle") { TypesettingSettingsPane() }
             Tab("Preview", systemImage: "doc.richtext") { PreviewSettingsPane() }
+            Tab("Shortcuts", systemImage: "keyboard") { ShortcutsSettingsPane() }
             Tab("Library", systemImage: "books.vertical") { LibrarySettingsPane() }
         }
         .frame(width: 580, height: 600)

@@ -71,7 +71,8 @@ AppKit's text system for the editor and PDFKit for the preview.
 - **Templates.** A welcome window with recent documents and a gallery of
   templates: your own, TeXShop's, and ten built in.
 
-TeXfolio also has a Help window (⌘?), per-document settings that write the
+TeXfolio also has a Help window (⌘?), editable keyboard shortcuts (Settings ▸
+Shortcuts), per-document settings that write the
 `% !TEX` lines for you, and two Shortcuts actions (Typeset LaTeX File, Count
 Words in LaTeX File).
 
