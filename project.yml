@@ -1,0 +1,79 @@
+name: TeXfolio
+options:
+  bundleIdPrefix: dev.texfolio
+  deploymentTarget:
+    macOS: "27.0"
+  createIntermediateGroups: true
+packages:
+  TeXCore:
+    path: .
+targets:
+  TeXfolio:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+        excludes:
+          - "Info.plist"
+          - "TeXfolio.entitlements"
+    dependencies:
+      - package: TeXCore
+        product: TeXCore
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: TeXfolio
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        LSApplicationCategoryType: public.app-category.productivity
+        NSHumanReadableCopyright: "Inspired by TeXShop by Richard Koch and contributors."
+        NSAppleEventsUsageDescription: "TeXfolio runs AppleScript macros that you choose from the Macros menu."
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: TeX Source
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [org.tug.tex]
+          - CFBundleTypeName: TeX Support File
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [dev.texfolio.tex-support, org.tug.tex.bibtex]
+          - CFBundleTypeName: Text Document
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.plain-text]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: org.tug.tex
+            UTTypeDescription: TeX Source
+            UTTypeConformsTo: [public.plain-text]
+            UTTypeTagSpecification:
+              public.filename-extension: [tex, ltx, latex, ctx, texi, dtx, ins]
+              public.mime-type: [text/x-tex, application/x-tex]
+          - UTTypeIdentifier: dev.texfolio.tex-support
+            UTTypeDescription: TeX Support File
+            UTTypeConformsTo: [public.plain-text]
+            UTTypeTagSpecification:
+              public.filename-extension: [sty, cls, def, clo, fd, bst, bbx, cbx, lbx, mp, mf, tikz, pgf, bbl, aux, toc, idx, ind, lua, engine, rnw, lhs, ly, asy]
+          - UTTypeIdentifier: org.tug.tex.bibtex
+            UTTypeDescription: BibTeX Database
+            UTTypeConformsTo: [public.plain-text]
+            UTTypeTagSpecification:
+              public.filename-extension: [bib]
+    entitlements:
+      path: App/TeXfolio.entitlements
+      properties:
+        com.apple.security.app-sandbox: false
+        com.apple.security.automation.apple-events: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.texfolio.TeXfolio
+        PRODUCT_NAME: TeXfolio
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "6.0"
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        ENABLE_HARDENED_RUNTIME: NO
+        COMBINE_HIDPI_IMAGES: YES

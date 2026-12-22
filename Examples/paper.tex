@@ -1,0 +1,41 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage[colorlinks=true]{hyperref}
+
+\title{Notes on the Gaussian Integral}
+\author{Test Author}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A short sample document used to check typesetting, the outline and SyncTeX.
+\end{abstract}
+
+\section{Introduction} \label{sec:intro}
+The Gaussian integral appears throughout probability and physics. % a comment
+We write $e^{i\pi} + 1 = 0$ for Euler's identity and refer to Section~\ref{sec:result}.
+
+\subsection{Notation}
+Let $x \in \mathbb{R}$ and $n \geq 1$.
+%:A custom tag
+\section{Main Result} \label{sec:result}
+\begin{equation} \label{eq:gauss}
+  \int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi}
+\end{equation}
+
+\begin{itemize}
+  \item First point about \eqref{eq:gauss}.
+  \item Second point.
+\end{itemize}
+
+\section{Proof}
+Square the integral and change to polar coordinates.
+
+\newpage
+\section{Further Remarks}
+This section lands on a second page so that paging can be tested.
+
+\end{document}

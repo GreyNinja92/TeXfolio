@@ -1,0 +1,334 @@
+import AppKit
+import SwiftUI
+import TeXCore
+
+/// The menu bar, modelled on TeXShop's: Source, Typeset, Preview and Macros alongside the
+/// standard File, Edit, View and Window menus.
+struct AppCommands: Commands {
+    @FocusedValue(\.workspace) private var ws
+    @Environment(\.openWindow) private var openWindow
+    @AppStorage(Prefs.showLineNumbers) private var showLineNumbers = true
+    @AppStorage(Prefs.showMinimap) private var showMinimap = true
+    @AppStorage(Prefs.syntaxColoring) private var syntaxColoring = true
+    @AppStorage(Prefs.expl3Syntax) private var expl3 = false
+    @AppStorage(Prefs.highlightCurrentLine) private var highlightCurrentLine = true
+    @AppStorage(Prefs.showInvisibles) private var showInvisibles = false
+    @AppStorage(Prefs.wrapLines) private var wrapLines = true
+    @AppStorage(Prefs.keyBindings) private var keyBindings = true
+    @AppStorage(Prefs.spellCheck) private var spellCheck = true
+    @AppStorage(Prefs.autoTypeset) private var autoTypeset = false
+    @AppStorage(Prefs.displayMode) private var displayMode = "continuous"
+    @AppStorage(Prefs.previewMatchesAppearance) private var darkPages = false
+    @AppStorage(Prefs.hardWrapWidth) private var hardWrapWidth = 80
+    @AppStorage(Prefs.fontSize) private var fontSize = 13.0
+
+    private var none: Bool { ws == nil }
+
+    var body: some Commands {
+        let _ = { AppLibrary.shared.openWindow = openWindow }()
+        // App menu
+        CommandGroup(after: .appSettings) {
+            Button("Open TeXfolio Folder") { NSWorkspace.shared.open(AppLibrary.supportFolder) }
+            if AppLibrary.shared.hasTeXShopFolder {
+                Button("Open ~/Library/TeXShop") { NSWorkspace.shared.open(AppLibrary.texShopFolder) }
+            }
+            Button("Reload Engines, Macros and Templates") { AppLibrary.shared.reload() }
+        }
+
+        // File
+        CommandGroup(after: .newItem) {
+            Button("New from Template…") { openWindow(id: WindowID.templates) }
+                .keyboardShortcut("n", modifiers: [.command, .shift])
+        }
+        CommandGroup(replacing: .printItem) {
+            Button("Print…") { ws?.printPreview() }
+                .keyboardShortcut("p").disabled(ws?.pdf == nil)
+            Button("Print Source…") { ws?.printSource() }
+                .keyboardShortcut("p", modifiers: [.command, .option]).disabled(none)
+        }
+        CommandGroup(after: .saveItem) {
+            Button("Export…") { ws?.sheet = .export }
+                .keyboardShortcut("e", modifiers: [.command, .shift]).disabled(ws?.fileURL == nil)
+            Divider()
+            Button("Show in Finder") { if let url = ws?.fileURL { NSWorkspace.shared.activateFileViewerSelecting([url]) } }
+                .disabled(ws?.fileURL == nil)
+            Button("Open PDF in Preview") { if let url = ws?.pdfURL { NSWorkspace.shared.open(url) } }
+                .disabled(ws?.pdf == nil)
+        }
+
+        // Edit
+        CommandGroup(after: .pasteboard) {
+            Button("Paste as Comment") { ws?.textView?.pasteAsComment() }
+                .keyboardShortcut("v", modifiers: [.command, .control]).disabled(none)
+        }
+        CommandGroup(after: .textEditing) {
+            Divider()
+            Button("Statistics…") { ws?.showStatistics = true }
+                .keyboardShortcut("i", modifiers: [.command, .shift, .option]).disabled(none)
+        }
+
+        // View
+        CommandGroup(before: .sidebar) {
+            Picker("Layout", selection: Binding(get: { ws?.layout ?? .split }, set: { ws?.layout = $0 })) {
+                Text("Source Only").tag(Workspace.Layout.editor).keyboardShortcut("1", modifiers: [.command, .option])
+                Text("Source and Preview").tag(Workspace.Layout.split).keyboardShortcut("2", modifiers: [.command, .option])
+                Text("Preview Only").tag(Workspace.Layout.preview).keyboardShortcut("3", modifiers: [.command, .option])
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+            .disabled(none)
+            Toggle("Show Console", isOn: Binding(get: { ws?.showConsole ?? false }, set: { ws?.showConsole = $0 }))
+                .keyboardShortcut("c", modifiers: [.command, .shift]).disabled(none)
+            Divider()
+            Toggle("Focus Mode", isOn: Binding(get: { ws?.focusMode ?? false }, set: { ws?.focusMode = $0 }))
+                .keyboardShortcut("f", modifiers: [.command, .control, .shift]).disabled(none)
+            Toggle("Split Editor", isOn: Binding(get: { ws?.splitEditor ?? false }, set: { ws?.splitEditor = $0 }))
+                .keyboardShortcut("2", modifiers: [.command, .control]).disabled(none)
+            Toggle("Show Minimap", isOn: $showMinimap).keyboardShortcut("m", modifiers: [.command, .control, .shift])
+            Toggle("Show Line Numbers", isOn: $showLineNumbers).keyboardShortcut("l", modifiers: [.command, .option])
+            Toggle("Highlight Current Line", isOn: $highlightCurrentLine)
+            Toggle("Show Invisible Characters", isOn: $showInvisibles).keyboardShortcut("i", modifiers: [.command, .option])
+            Toggle("Wrap Lines", isOn: $wrapLines)
+            Toggle("Syntax Colouring", isOn: $syntaxColoring)
+            Toggle("Colour expl3 Code", isOn: $expl3).disabled(!syntaxColoring)
+            Divider()
+            Button("Bigger Text") { fontSize = min(48, fontSize + 1) }.keyboardShortcut("+")
+            Button("Smaller Text") { fontSize = max(8, fontSize - 1) }.keyboardShortcut("-")
+            Button("Default Text Size") { fontSize = 13 }.keyboardShortcut("0")
+            Divider()
+        }
+
+        // Go: TeXShop's Tags and Labels menus, and error navigation
+        CommandMenu("Go") {
+            Button("Command Palette…") { ws?.paletteQuery = "" }
+                .keyboardShortcut("k").disabled(none)
+            Button("Go to Line…") { ws?.paletteQuery = ":" }
+                .keyboardShortcut("l").disabled(none)
+            Button("Go to Definition") {
+                if let tv = ws?.textView, ws?.goToDefinition(at: tv.selectedRange().location) != true { NSSound.beep() }
+            }
+            .keyboardShortcut("j", modifiers: [.command, .control]).disabled(none)
+            Button("Show Citation in BibStudio") { ws?.showCitationInBibStudio() }.disabled(none)
+            Button("Find in Project…") { ws?.sheet = .findInProject }
+                .keyboardShortcut("f", modifiers: [.command, .shift]).disabled(ws?.fileURL == nil)
+            Divider()
+            Button("Next Error") { ws?.goToNextError() }
+                .keyboardShortcut("e", modifiers: [.command, .control]).disabled(ws?.visibleIssues.isEmpty ?? true)
+            Button("Previous Error") { ws?.goToNextError(backwards: true) }
+                .keyboardShortcut("e", modifiers: [.command, .control, .shift]).disabled(ws?.visibleIssues.isEmpty ?? true)
+            if let ws, !ws.outline.isEmpty {
+                Divider()
+                SectionMenuItems(workspace: ws)
+            }
+        }
+
+        // Source
+        CommandMenu("Source") {
+            Group {
+            Button("Comment or Uncomment") { ws?.textView?.toggleComment() }.keyboardShortcut("/")
+            Button("Comment") { ws?.textView?.commentSelection(uncomment: false) }.keyboardShortcut("{")
+            Button("Uncomment") { ws?.textView?.commentSelection(uncomment: true) }.keyboardShortcut("}")
+            Button("Indent") { ws?.textView?.shiftLines(outdent: false) }.keyboardShortcut("]")
+            Button("Unindent") { ws?.textView?.shiftLines(outdent: true) }.keyboardShortcut("[")
+            Divider()
+            Button("Close Current Environment") { ws?.textView?.closeEnvironment() }
+                .keyboardShortcut("c", modifiers: [.command, .control])
+            Button("Hard Wrap at \(hardWrapWidth) Columns") { ws?.textView?.hardWrapSelection(width: hardWrapWidth) }
+            Button("Format Document") { ws?.formatDocument() }
+                .keyboardShortcut("i", modifiers: [.control, .shift])
+            Button("Rename Label…") { ws?.renameLabel() }
+            Button("Document Settings…") { ws?.sheet = .documentSettings }
+            Divider()
+            Menu("Command Completion") {
+                Button("Show Suggestions") { ws?.textView?.complete(nil) }.keyboardShortcut(.escape, modifiers: [.option])
+                Button("Add Word to Dictionary") {
+                    if let word = ws?.textView?.wordForCompletionDictionary { AppLibrary.shared.addCompletion(word) }
+                }
+                .keyboardShortcut("w", modifiers: [.command, .shift, .control])
+                Divider()
+                Button("Next Mark") { if ws?.textView?.selectMark(backwards: false) != true { NSSound.beep() } }
+                    .keyboardShortcut("f", modifiers: [.command, .control])
+                Button("Next Mark (Delete)") { ws?.textView?.selectMark(backwards: false, delete: true) }
+                    .keyboardShortcut("f", modifiers: [.command, .control, .option])
+                Button("Previous Mark") { if ws?.textView?.selectMark(backwards: true) != true { NSSound.beep() } }
+                    .keyboardShortcut("g", modifiers: [.command, .control])
+                Button("Previous Mark (Delete)") { ws?.textView?.selectMark(backwards: true, delete: true) }
+                    .keyboardShortcut("g", modifiers: [.command, .control, .option])
+                Button("Insert Mark") { ws?.insert(snippet: "•") }.keyboardShortcut("8", modifiers: [.command, .control])
+                Divider()
+                Button("Edit Command Completion File…") { AppLibrary.shared.open(AppLibrary.shared.ensureCompletionFile(), line: nil) }
+            }
+            Menu("Key Bindings") {
+                Toggle("Replace Typed Characters", isOn: $keyBindings)
+                Button("Edit Key Bindings File…") { NSWorkspace.shared.open(AppLibrary.shared.ensureKeyBindingsFile()) }
+            }
+            Divider()
+            Toggle("Check Spelling While Typing", isOn: $spellCheck)
+            Menu("Text Encoding") {
+                Picker("Encoding", selection: Binding(get: { ws?.document.encoding ?? .utf8 }, set: { ws?.setEncoding($0) })) {
+                    ForEach(TextEncodings.choices) { Text($0.name).tag($0.encoding) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            }
+            Divider()
+            Menu("Insert Directive") {
+                Button("Typesetting Program") { ws?.insertDirective("% !TEX TS-program = \(ws?.selectedEngine.id ?? "pdflatex")") }
+                Button("Root File…") { ws?.chooseRootFile() }
+                Button("Encoding") { ws?.insertDirective("% !TEX encoding = \(TextEncodings.choice(for: ws?.document.encoding ?? .utf8).magicName)") }
+                Button("Bibliography Program") { ws?.insertDirective("% !BIB TS-program = biber") }
+                Button("Spell Check Language") { ws?.insertDirective("% !TEX spellcheck = en_GB") }
+            }
+            }
+            .disabled(none)
+        }
+
+        // Typeset
+        CommandMenu("Typeset") {
+            Group {
+            Button("Typeset") { ws?.typeset() }
+                .keyboardShortcut("t").disabled(ws?.isTypesetting ?? true)
+            Button("Trash Aux Files and Typeset") { ws?.typeset(trashAux: true) }
+                .keyboardShortcut("t", modifiers: [.command, .option]).disabled(ws?.isTypesetting ?? true)
+            Button("Stop Typesetting") { ws?.abort() }
+                .keyboardShortcut(".").disabled(!(ws?.isTypesetting ?? false))
+            Divider()
+            if let ws {
+                Section(ws.engineIsFromMagicComment ? "Engine (set by a directive in this file)" : "Engine") {
+                    EnginePicker(workspace: ws)
+                }
+            }
+            Divider()
+            Button("BibTeX") { ws?.runBibTeX() }.keyboardShortcut("b", modifiers: [.command, .shift])
+            Button("MakeIndex") { ws?.runMakeIndex() }.keyboardShortcut("i", modifiers: [.command, .shift])
+            Divider()
+            Toggle("Typeset Automatically While Editing", isOn: $autoTypeset)
+            Divider()
+            Button("Trash Aux Files") { ws?.trashAuxFiles() }.keyboardShortcut("a", modifiers: [.command, .control])
+            Button("Show Log File") { ws?.showLog() }
+            }
+            .disabled(none)
+        }
+
+        // Preview
+        CommandMenu("Preview") {
+            Group {
+            Button("Show Source Line in Preview") { ws?.syncToPreview() }
+                .keyboardShortcut("j", modifiers: [.command, .shift])
+            Button("Find in PDF…") { ws?.beginPreviewSearch() }
+                .keyboardShortcut("f", modifiers: [.command, .option])
+            Toggle("Preview in Separate Window", isOn: Binding(get: { ws?.isPreviewDetached ?? false }, set: { _ in ws?.togglePreviewWindow() }))
+            Button("Reload PDF") { ws?.refreshPreview() }
+            Divider()
+            Button("Previous Page") { ws?.pdfView?.goToPreviousPage(nil) }.keyboardShortcut(.upArrow, modifiers: [.command, .option])
+            Button("Next Page") { ws?.pdfView?.goToNextPage(nil) }.keyboardShortcut(.downArrow, modifiers: [.command, .option])
+            Button("First Page") { ws?.pdfView?.goToFirstPage(nil) }
+            Button("Last Page") { ws?.pdfView?.goToLastPage(nil) }
+            Button("Back") { ws?.pdfView?.goBack(nil) }.keyboardShortcut("[", modifiers: [.command, .option])
+            Button("Forward") { ws?.pdfView?.goForward(nil) }.keyboardShortcut("]", modifiers: [.command, .option])
+            Divider()
+            Button("Zoom In") { ws?.pdfView?.zoomIn(nil) }.keyboardShortcut("+", modifiers: [.command, .option])
+            Button("Zoom Out") { ws?.pdfView?.zoomOut(nil) }.keyboardShortcut("-", modifiers: [.command, .option])
+            Button("Actual Size") { ws?.pdfView?.scaleFactor = 1 }.keyboardShortcut("0", modifiers: [.command, .option])
+            Button("Fit to Width") { ws?.pdfView?.autoScales = true }.keyboardShortcut("9", modifiers: [.command, .option])
+            Divider()
+            Picker("Display", selection: $displayMode) {
+                Text("Continuous Scroll").tag("continuous")
+                Text("Single Page").tag("single")
+                Text("Two Pages").tag("twoUp")
+                Text("Two Pages Continuous").tag("twoUpContinuous")
+            }
+            .pickerStyle(.inline)
+            Toggle("Dark Pages in Dark Mode", isOn: $darkPages)
+            Divider()
+            Button("Rotate Left") { ws?.pdfView?.rotate(by: -90) }
+            Button("Rotate Right") { ws?.pdfView?.rotate(by: 90) }
+            Divider()
+            Button("Copy Selection or Page") { ws?.pdfView?.copySelectionOrPage() }
+                .keyboardShortcut("c", modifiers: [.command, .option])
+            Button("Save Page As…") { ws?.savePreviewSelection() }
+            }
+            .disabled(ws?.pdf == nil)
+        }
+
+        // Macros
+        CommandMenu("Macros") {
+            MacroMenuItems(nodes: AppLibrary.shared.macros) { ws?.run($0) }
+                .disabled(none)
+            Divider()
+            Button("Edit Macros…") { openWindow(id: WindowID.macroEditor) }
+        }
+
+        // Window
+        CommandGroup(before: .windowList) {
+            Button("Symbols…") { ws?.showSymbolPicker() }
+                .keyboardShortcut("-", modifiers: [.command, .shift])
+            Button("Matrix or Table…") { ws?.openTableBuilder() }
+                .keyboardShortcut("=", modifiers: [.command, .shift])
+            Divider()
+        }
+
+        // Help
+        CommandGroup(replacing: .help) {
+            Button("TeXfolio Help") { openWindow(id: HelpContent.windowID) }
+                .keyboardShortcut("?")
+            Divider()
+            Button("Show Help for Package…") { ws?.paletteQuery = "doc " }
+                .keyboardShortcut("i", modifiers: [.command, .control]).disabled(none)
+            Button("Open Style File…") { ws?.paletteQuery = "sty " }.disabled(none)
+            Button("TeX Live Documentation") {
+                if let url = URL(string: "https://www.tug.org/texlive/doc.html") { NSWorkspace.shared.open(url) }
+            }
+        }
+    }
+}
+
+extension Workspace {
+    /// Adds a `% !TEX` line at the top of the file, replacing one of the same kind.
+    func insertDirective(_ line: String) {
+        guard let tv = textView else { return }
+        let ns = tv.string as NSString
+        let key = line.components(separatedBy: "=")[0].replacingOccurrences(of: " ", with: "").lowercased()
+        var replaced = false
+        var scanned = 0
+        var lineNo = 0
+        while scanned < ns.length, lineNo < MagicComments.scanLimit {
+            let r = ns.lineRange(for: NSRange(location: scanned, length: 0))
+            let existing = ns.substring(with: r)
+            if existing.components(separatedBy: "=")[0].replacingOccurrences(of: " ", with: "").lowercased() == key {
+                tv.replaceText(in: r, with: line + "\n", select: NSRange(location: 0, length: (line as NSString).length))
+                replaced = true
+                break
+            }
+            scanned = NSMaxRange(r)
+            lineNo += 1
+        }
+        if !replaced { tv.replaceText(in: NSRange(location: 0, length: 0), with: line + "\n", select: NSRange(location: 0, length: (line as NSString).length)) }
+        tv.scrollRangeToVisible(NSRange(location: 0, length: 0))
+    }
+
+    func chooseRootFile() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.tex, .plainText]
+        panel.directoryURL = fileURL?.deletingLastPathComponent()
+        panel.message = "Choose the main file of this project. Typesetting this file will typeset the main file instead."
+        panel.prompt = "Use as Root"
+        panel.begin { [weak self] response in
+            guard response == .OK, let url = panel.url, let self else { return }
+            var path = url.path
+            if let dir = self.fileURL?.deletingLastPathComponent() {
+                path = Self.relativePath(from: dir, to: url)
+            }
+            self.insertDirective("% !TEX root = \(path)")
+        }
+    }
+
+    static func relativePath(from base: URL, to target: URL) -> String {
+        let b = base.standardizedFileURL.pathComponents
+        let t = target.standardizedFileURL.pathComponents
+        var i = 0
+        while i < b.count, i < t.count, b[i] == t[i] { i += 1 }
+        let ups = Array(repeating: "..", count: b.count - i)
+        return (ups + t[i...]).joined(separator: "/")
+    }
+}
