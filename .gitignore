@@ -14,3 +14,4 @@ Examples/*.log
 Examples/*.out
 Examples/*.synctex.gz
 Examples/*.pdf
+build-bench/

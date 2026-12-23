@@ -189,6 +189,27 @@ struct AppCommands: Commands {
         }
 
         // Typeset
+        CommandMenu("Assistant") {
+            Button(ws?.assistant.isOpen == true ? "Hide Claude" : "Show Claude") { ws?.assistant.toggle() }
+                .keyboardShortcut(keys["show-assistant"]).disabled(none)
+            Button("Ask Claude…") { ws?.showInlineAssist() }
+                .keyboardShortcut(keys["ask-claude"]).disabled(none)
+            Button("New Conversation") { ws?.assistant.newConversation() }
+                .keyboardShortcut(keys["new-conversation"]).disabled(ws?.assistant.items.isEmpty ?? true)
+            Divider()
+            Button("Fix Errors") { ws?.assistant.ask("Fix the errors in this document, then typeset to confirm they are gone.") }
+                .disabled(none)
+            Button("Proofread") {
+                ws?.assistant.ask((ws?.selectionLength ?? 0) > 0 ? "Proofread the selected text: fix spelling and grammar, and tell me what you changed."
+                    : "Proofread this document: fix spelling and grammar, and tell me what you changed.")
+            }
+            .disabled(none)
+            Button("Explain Selection") { ws?.assistant.ask("Explain what the selected LaTeX does.") }
+                .disabled((ws?.selectionLength ?? 0) == 0)
+            Divider()
+            SettingsLink { Text("Assistant Settings…") }
+        }
+
         CommandMenu("Typeset") {
             Group {
             Button("Typeset") { ws?.typeset() }

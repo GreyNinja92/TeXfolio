@@ -35,7 +35,7 @@ final class TypesetJob {
             let status = p.terminationStatus
             handle.readabilityHandler = nil
             let rest = (try? handle.readToEnd()) ?? Data()
-            let tail = decoder.decode(rest ?? Data(), final: true)
+            let tail = decoder.decode(rest, final: true)
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
                     if !tail.isEmpty { onOutput(tail) }

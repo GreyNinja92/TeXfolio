@@ -96,23 +96,41 @@ public enum MathContext {
 public enum LineDiff {
     /// 1-based numbers of lines in `new` that were added or changed since `old`.
     public static func changedLines(old: String, new: String, limit: Int = 40_000) -> IndexSet {
-        guard old != new else { return [] }
-        let a = old.components(separatedBy: "\n"), b = new.components(separatedBy: "\n")
-        guard a.count <= limit, b.count <= limit else { return [] }
-        // Trim what the two share at each end; edits are usually local.
+        let a = Array(old.utf8), b = Array(new.utf8)
+        guard a != b else { return [] }
+        // Trim what the two share at each end, as whole lines; edits are usually local.
         var prefix = 0
-        while prefix < a.count, prefix < b.count, a[prefix] == b[prefix] { prefix += 1 }
+        let shortest = min(a.count, b.count)
+        while prefix < shortest, a[prefix] == b[prefix] { prefix += 1 }
+        while prefix > 0, a[prefix - 1] != 10 { prefix -= 1 }
         var suffix = 0
-        while suffix < a.count - prefix, suffix < b.count - prefix, a[a.count - 1 - suffix] == b[b.count - 1 - suffix] { suffix += 1 }
-        let midA = Array(a[prefix..<(a.count - suffix)]), midB = Array(b[prefix..<(b.count - suffix)])
+        while suffix < shortest - prefix, a[a.count - 1 - suffix] == b[b.count - 1 - suffix] { suffix += 1 }
+        func startsLine(_ text: [UInt8], _ suffix: Int) -> Bool {
+            text.count - suffix == prefix || text[text.count - suffix - 1] == 10
+        }
+        while suffix > 0, !(startsLine(a, suffix) && startsLine(b, suffix)) { suffix -= 1 }
+
+        func lines(_ text: [UInt8]) -> [ArraySlice<UInt8>] {
+            let middle = text[prefix..<(text.count - suffix)]
+            var out = middle.split(separator: 10, omittingEmptySubsequences: false)
+            // A middle that ends with its line break has no extra, empty line after it.
+            if middle.last == 10 || middle.isEmpty { out.removeLast() }
+            return out
+        }
+        let midA = lines(a), midB = lines(b)
+        var lineCount = 1
+        for byte in b where byte == 10 { lineCount += 1 }
+        guard lineCount <= limit else { return [] }
+        var before = 0
+        for byte in a[..<prefix] where byte == 10 { before += 1 }
         var out = IndexSet()
         if midA.count > 4000 || midB.count > 4000 {
             // Too different to diff cheaply: mark the whole middle.
-            if !midB.isEmpty { out.insert(integersIn: (prefix + 1)...(prefix + midB.count)) }
+            if !midB.isEmpty { out.insert(integersIn: (before + 1)...(before + midB.count)) }
             return out
         }
         for change in midB.difference(from: midA) {
-            if case .insert(let offset, _, _) = change { out.insert(prefix + offset + 1) }
+            if case .insert(let offset, _, _) = change { out.insert(before + offset + 1) }
         }
         return out
     }
@@ -172,7 +190,7 @@ extension MatrixBuilder {
 }
 
 extension ProjectExport {
-    static func hasDocumentClass(_ text: String) -> Bool {
+    public static func hasDocumentClass(_ text: String) -> Bool {
         text.range(of: #"(?m)^[^%\n]*\\documentclass"#, options: .regularExpression) != nil
     }
 
@@ -208,6 +226,8 @@ public struct TodoItem: Identifiable, Hashable, Sendable {
     public static func items(in text: String) -> [TodoItem] {
         guard let re = try? NSRegularExpression(pattern: #"\\(?:todo|missingfigure)(?:\[[^\]]*\])?\{([^}]*)\}|%\s*(?:TODO|FIXME|XXX)\b[: \t]*(.*)$"#, options: [.anchorsMatchLines]) else { return [] }
         let ns = text as NSString
+        // Most documents have none; a plain search is far cheaper than the pattern.
+        guard ["TODO", "FIXME", "XXX", "\\todo", "\\missingfigure"].contains(where: { text.containsBytes($0) }) else { return [] }
         var out: [TodoItem] = []
         var line = 1, scanned = 0
         re.enumerateMatches(in: text, range: NSRange(location: 0, length: ns.length)) { m, _, _ in

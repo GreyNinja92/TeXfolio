@@ -41,23 +41,54 @@ final class MinimapView: NSView {
 
     // MARK: Model
 
-    /// Re-reads the shape of each line. Cheap enough to run after every edit.
+    /// Re-reads the shape of every line: on opening, and when the text is replaced wholesale.
     func reload() {
         guard let tv = textView else { return }
         let s = tv.string as NSString
-        let n = s.length
+        let count = tv.lineIndex.lineCount(in: s)
+        lines = shapes(in: s, range: NSRange(location: 0, length: s.length), count: count)
+        onHeightChange?(CGFloat(lines.count) * 3 + 2 * inset)
+        needsDisplay = true
+    }
+
+    /// Re-reads only the lines an edit touched. `range` is the edited range in the new text;
+    /// the text view's line index must already reflect the edit.
+    func edited(_ range: NSRange) {
+        guard let tv = textView else { return }
+        let s = tv.string as NSString
+        let index = tv.lineIndex
+        let newCount = index.lineCount(in: s)
+        let first = index.lineNumber(at: range.location, in: s)
+        let last = index.lineNumber(at: NSMaxRange(range), in: s)
+        let removed = (last - first + 1) - (newCount - lines.count)
+        guard !lines.isEmpty, removed >= 0, first - 1 + removed <= lines.count else { reload(); return }
+        let from = index.location(ofLine: first, in: s)
+        let to = last < newCount ? index.location(ofLine: last + 1, in: s) : s.length
+        let fresh = shapes(in: s, range: NSRange(location: from, length: to - from), count: last - first + 1)
+        lines.replaceSubrange((first - 1)..<(first - 1 + removed), with: fresh)
+        if removed != fresh.count { onHeightChange?(CGFloat(lines.count) * 3 + 2 * inset) }
+        needsDisplay = true
+    }
+
+    /// The shapes of `count` consecutive lines starting at the beginning of `range`.
+    private func shapes(in s: NSString, range: NSRange, count: Int) -> [Line] {
         var out: [Line] = []
-        out.reserveCapacity(n / 30 + 1)
-        guard n > 0 else {
-            lines = [Line(indent: 0, length: 0, kind: .blank)]
-            onHeightChange?(3 + 2 * inset)
-            needsDisplay = true
-            return
-        }
+        out.reserveCapacity(count)
+        let n = range.length
         var buffer = [unichar](repeating: 0, count: n)
-        s.getCharacters(&buffer, range: NSRange(location: 0, length: n))
+        if n > 0 { s.getCharacters(&buffer, range: range) }
+
+        func word(_ name: String, at start: Int, before end: Int) -> Bool {
+            var k = start
+            for unit in name.utf16 {
+                guard k < end, buffer[k] == unit else { return false }
+                k += 1
+            }
+            return true
+        }
+
         var i = 0
-        while i <= n {
+        while out.count < count {
             var indent = 0
             var j = i
             while j < n, buffer[j] == 32 || buffer[j] == 9 { indent += buffer[j] == 9 ? 4 : 1; j += 1 }
@@ -71,20 +102,18 @@ final class MinimapView: NSView {
                 kind = .comment
             } else if buffer[start] == 92 {
                 kind = .command
-                let word = String(utf16CodeUnits: Array(buffer[(start + 1)..<min(start + 16, j)]), count: min(15, j - start - 1))
-                if word.hasPrefix("section") || word.hasPrefix("subsection") || word.hasPrefix("subsubsection")
-                    || word.hasPrefix("chapter") || word.hasPrefix("part{") || word.hasPrefix("part*") {
+                let name = start + 1
+                if word("section", at: name, before: j) || word("subsection", at: name, before: j) || word("subsubsection", at: name, before: j)
+                    || word("chapter", at: name, before: j) || word("part{", at: name, before: j) || word("part*", at: name, before: j) {
                     kind = .heading
-                } else if word.hasPrefix("begin{") || word.hasPrefix("end{") {
+                } else if word("begin{", at: name, before: j) || word("end{", at: name, before: j) {
                     kind = .environment
                 }
             }
             out.append(Line(indent: UInt8(min(indent, 40)), length: UInt16(min(length, 400)), kind: kind))
             i = j + 1
         }
-        lines = out
-        onHeightChange?(CGFloat(out.count) * 3 + 2 * inset)
-        needsDisplay = true
+        return out
     }
 
     // MARK: Geometry
@@ -205,12 +234,15 @@ final class MinimapView: NSView {
                 let font = NSFont.systemFont(ofSize: top ? 9.5 : 9, weight: top ? .semibold : .regular)
                 let color = theme.text.nsColor.withAlphaComponent(top ? 0.95 : 0.7)
                 let x = inset - 3 + CGFloat(min(item.depth, 3)) * 6
+                // Titles far outside the map aren't measured or placed.
+                let lineY = y(forLine: item.line)
+                guard lineY > -30, lineY < bounds.height + 30 else { continue }
                 let title = item.title.isEmpty ? "Untitled" : item.title
                 let style = NSMutableParagraphStyle()
                 style.lineBreakMode = .byTruncatingTail
                 let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color, .paragraphStyle: style]
                 let width = min((title as NSString).size(withAttributes: attrs).width + 6, bounds.width - x - 12)
-                var rect = NSRect(x: x, y: y(forLine: item.line) - 5, width: width, height: 12)
+                var rect = NSRect(x: x, y: lineY - 5, width: width, height: 12)
                 if let clash = placed.first(where: { $0.intersects(rect) }) {
                     let moved = rect.offsetBy(dx: 0, dy: clash.maxY - rect.minY + 1)
                     if moved.minY - rect.minY > 10 || placed.contains(where: { $0.intersects(moved) }) { continue }

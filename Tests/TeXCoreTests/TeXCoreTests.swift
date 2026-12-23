@@ -170,7 +170,7 @@ import Testing
         let labels = Outline.labels(in: "\\label{a}\n% \\label{hidden}\nx \\label{b}")
         #expect(labels.map(\.name) == ["a", "b"])
         #expect(labels[1].line == 3)
-        #expect(Outline.bibKeys(in: "@article{knuth84,\n title={x}}\n@string{a=b}\n@book{ lamport94 ,") == ["knuth84", "lamport94"])
+        #expect(BibIndex.entries(in: "@article{knuth84,\n title={x}}\n@string{a=b}\n@book{ lamport94 ,").map(\.key) == ["knuth84", "lamport94"])
         #expect(Outline.bibliographyFiles(in: "\\bibliography{refs, more}\\addbibresource{x.bib}") == ["refs.bib", "more.bib", "x.bib"])
     }
 
@@ -391,5 +391,171 @@ import Testing
         let want = "\\begin{document}\n\\section{A}\n\\begin{itemize}\n\t\\item one\n\t\\begin{enumerate}\n\t\t\\item two % } not counted\n\t\\end{enumerate}\n\\end{itemize}\n\n\n\\newcommand{\\x}{%\n\tbody\n}\n\\begin{verbatim}\n   keep   this\n\\end{verbatim}\n\\end{document}"
         #expect(TeXFormatter.format(src) == want)
         #expect(TeXFormatter.format(want) == want)
+    }
+}
+
+@Suite struct AssistantCoreTests {
+    @Test func jsonKeepsWholeNumbersWhole() {
+        let value = JSONValue.parse(#"{"id": 7, "ok": true, "ratio": 0.5, "name": "a/b", "none": null}"#)
+        #expect(value?["id"]?.intValue == 7)
+        #expect(value?["ok"] == .bool(true))
+        #expect(value?.serialized() == #"{"id":7,"name":"a/b","none":null,"ok":true,"ratio":0.5}"#)
+    }
+
+    @Test func toolArgumentsAreChecked() {
+        let tool = ToolSpec(name: "edit", title: "Edit", description: "", properties: ["old_text": ["type": "string"], "replace_all": ["type": "boolean"]],
+                            required: ["old_text"], readOnly: false)
+        #expect(tool.problems(with: ["old_text": "x", "replace_all": true]).isEmpty)
+        #expect(tool.problems(with: [:]).count == 1)
+        #expect(tool.problems(with: ["old_text": 3]).first?.contains("must be string") == true)
+        #expect(tool.problems(with: ["old_text": "x", "extra": 1]).first?.contains("Unknown argument") == true)
+    }
+
+    @Test func editsMustNameOnePlace() {
+        let text = "alpha beta alpha" as NSString
+        #expect(TextEdit.plan(old: "beta", new: "gamma", in: text, replaceAll: false) == .success([NSRange(location: 6, length: 4)]))
+        #expect(TextEdit.plan(old: "alpha", new: "x", in: text, replaceAll: false) == .failure(.ambiguous(2)))
+        #expect((try? TextEdit.plan(old: "alpha", new: "x", in: text, replaceAll: true).get())?.count == 2)
+        #expect(TextEdit.plan(old: "delta", new: "x", in: text, replaceAll: false) == .failure(.notFound))
+        #expect(TextEdit.plan(old: "beta", new: "beta", in: text, replaceAll: false) == .failure(.unchanged))
+    }
+
+    static func server() -> MCPServerCore {
+        MCPServerCore(info: .init(name: "texfolio", title: "TeXfolio", version: "1.0", instructions: "Use the tools."),
+                      prompts: [.init(name: "fix", title: "Fix", description: "Fix errors", text: "Fix the errors.")],
+                      tools: { [ToolSpec(name: "echo", title: "Echo", description: "Says it back", properties: ["text": ["type": "string"]], required: ["text"], readOnly: true)] },
+                      call: { _, arguments in ToolOutput("you said " + (arguments["text"]?.stringValue ?? "")) })
+    }
+
+    @Test func mcpHandshakeEra() async {
+        let server = Self.server()
+        let hello = await server.handle(#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}"#)
+        let reply = JSONValue.parse(hello ?? "")
+        #expect(reply?["id"]?.intValue == 1)
+        #expect(reply?["result"]?["protocolVersion"]?.stringValue == "2025-06-18")
+        #expect(reply?["result"]?["serverInfo"]?["name"]?.stringValue == "texfolio")
+        // A version we don't know is answered with the newest one we do.
+        let future = JSONValue.parse(await server.handle(#"{"jsonrpc":"2.0","id":2,"method":"initialize","params":{"protocolVersion":"2031-01-01"}}"#) ?? "")
+        #expect(future?["result"]?["protocolVersion"]?.stringValue == "2025-11-25")
+        #expect(await server.handle(#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#) == nil)
+
+        let list = JSONValue.parse(await server.handle(#"{"jsonrpc":"2.0","id":"a","method":"tools/list"}"#) ?? "")
+        #expect(list?["id"]?.stringValue == "a")
+        #expect(list?["result"]?["tools"]?.arrayValue?.first?["annotations"]?["readOnlyHint"] == .bool(true))
+        #expect(list?["result"]?["resultType"] == nil)
+
+        let called = JSONValue.parse(await server.handle(#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"echo","arguments":{"text":"hi"}}}"#) ?? "")
+        #expect(called?["result"]?["content"]?.arrayValue?.first?["text"]?.stringValue == "you said hi")
+        #expect(called?["result"]?["isError"] == .bool(false))
+        let bad = JSONValue.parse(await server.handle(#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"echo","arguments":{}}}"#) ?? "")
+        #expect(bad?["result"]?["isError"] == .bool(true))
+        let unknown = JSONValue.parse(await server.handle(#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"nope"}}"#) ?? "")
+        #expect(unknown?["error"]?["code"]?.intValue == -32602)
+        let missing = JSONValue.parse(await server.handle(#"{"jsonrpc":"2.0","id":6,"method":"sampling/createMessage"}"#) ?? "")
+        #expect(missing?["error"]?["code"]?.intValue == -32601)
+        let prompt = JSONValue.parse(await server.handle(#"{"jsonrpc":"2.0","id":7,"method":"prompts/get","params":{"name":"fix"}}"#) ?? "")
+        #expect(prompt?["result"]?["messages"]?.arrayValue?.first?["content"]?["text"]?.stringValue == "Fix the errors.")
+    }
+
+    @Test func mcpStatelessEra() async {
+        let server = Self.server()
+        let meta = #""_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}"#
+        let found = JSONValue.parse(await server.handle(#"{"jsonrpc":"2.0","id":"d","method":"server/discover","params":{\#(meta)}}"#) ?? "")
+        #expect(found?["result"]?["supportedVersions"]?.arrayValue == ["2026-07-28"])
+        #expect(found?["result"]?["resultType"]?.stringValue == "complete")
+        #expect(found?["result"]?["_meta"]?["io.modelcontextprotocol/serverInfo"]?["name"]?.stringValue == "texfolio")
+
+        let called = JSONValue.parse(await server.handle(#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"echo","arguments":{"text":"hi"},\#(meta)}}"#) ?? "")
+        #expect(called?["result"]?["resultType"]?.stringValue == "complete")
+        #expect(called?["result"]?["content"]?.arrayValue?.first?["text"]?.stringValue == "you said hi")
+
+        let old = JSONValue.parse(await server.handle(#"{"jsonrpc":"2.0","id":3,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"1900-01-01","io.modelcontextprotocol/clientCapabilities":{}}}}"#) ?? "")
+        #expect(old?["error"]?["code"]?.intValue == -32022)
+        #expect(old?["error"]?["data"]?["requested"]?.stringValue == "1900-01-01")
+        let bare = JSONValue.parse(await server.handle(#"{"jsonrpc":"2.0","id":4,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28"}}}"#) ?? "")
+        #expect(bare?["error"]?["code"]?.intValue == -32602)
+    }
+
+    @Test func messagesStreamBuildsBlocksAndToolCalls() {
+        let stream = """
+        event: message_start
+        data: {"type":"message_start","message":{"id":"msg_1","model":"claude-opus-5-6","usage":{"input_tokens":12,"cache_read_input_tokens":900}}}
+        event: content_block_start
+        data: {"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":"","signature":""}}
+        event: content_block_delta
+        data: {"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"Look at the file."}}
+        event: content_block_delta
+        data: {"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"sig123"}}
+        event: content_block_stop
+        data: {"type":"content_block_stop","index":0}
+        event: content_block_start
+        data: {"type":"content_block_start","index":1,"content_block":{"type":"text","text":""}}
+        event: content_block_delta
+        data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"I'll read "}}
+        event: content_block_delta
+        data: {"type":"content_block_delta","index":1,"delta":{"type":"text_delta","text":"it."}}
+        event: content_block_stop
+        data: {"type":"content_block_stop","index":1}
+        event: content_block_start
+        data: {"type":"content_block_start","index":2,"content_block":{"type":"tool_use","id":"toolu_1","name":"read_document","input":{}}}
+        event: content_block_delta
+        data: {"type":"content_block_delta","index":2,"delta":{"type":"input_json_delta","partial_json":"{\\"start_"}}
+        event: content_block_delta
+        data: {"type":"content_block_delta","index":2,"delta":{"type":"input_json_delta","partial_json":"line\\": 3}"}}
+        event: content_block_stop
+        data: {"type":"content_block_stop","index":2}
+        event: message_delta
+        data: {"type":"message_delta","delta":{"stop_reason":"tool_use"},"usage":{"output_tokens":40}}
+        event: message_stop
+        data: {"type":"message_stop"}
+        """
+        var parser = SSEParser()
+        var message = MessageAccumulator()
+        var shown: [AgentEvent] = []
+        for line in stream.components(separatedBy: "\n") {
+            if let event = parser.feed(line.trimmingCharacters(in: .whitespaces)) { shown += message.apply(event.data) }
+        }
+        #expect(message.isComplete && message.stopReason == "tool_use")
+        #expect(message.text == "I'll read it.")
+        #expect(message.outputTokens == 40 && message.cacheReadTokens == 900)
+        #expect(message.toolCalls.count == 1 && message.toolCalls[0].input["start_line"]?.intValue == 3)
+        // The thinking block goes back with its signature, exactly as it came.
+        #expect(message.replayContent.first?["signature"]?.stringValue == "sig123")
+        #expect(message.replayContent.count == 3)
+        #expect(shown.contains(.toolStarted(id: "toolu_1", name: "read_document")))
+        #expect(shown.contains(.toolInput(id: "toolu_1", input: ["start_line": 3])))
+        #expect(shown.contains(.text("I'll read ")))
+
+        // Arguments that were cut off are flagged, not run.
+        var cut = MessageAccumulator()
+        _ = cut.apply(#"{"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_2","name":"edit_document","input":{}}}"#)
+        _ = cut.apply(#"{"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{\"old_text\": \"abc"}}"#)
+        _ = cut.apply(#"{"type":"content_block_stop","index":0}"#)
+        #expect(cut.invalidInputs["toolu_2"] != nil)
+    }
+
+    @Test func claudeCodeStreamIsRead() {
+        var stream = ClaudeCodeStream()
+        #expect(stream.events(from: #"{"type":"system","subtype":"init","session_id":"abc","tools":[]}"#) == [.session("abc")])
+        #expect(stream.events(from: #"{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"pong"}},"parent_tool_use_id":null}"#) == [.text("pong")])
+        #expect(stream.events(from: #"{"type":"stream_event","event":{"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"t1","name":"mcp__texfolio__get_issues","input":{}}}}"#)
+                == [.toolStarted(id: "t1", name: "mcp__texfolio__get_issues")])
+        // The whole message repeats the text already streamed; only the finished arguments are new.
+        #expect(stream.events(from: #"{"type":"assistant","message":{"content":[{"type":"text","text":"pong"},{"type":"tool_use","id":"t1","name":"mcp__texfolio__get_issues","input":{"document":"a.tex"}}]}}"#)
+                == [.toolInput(id: "t1", input: ["document": "a.tex"])])
+        #expect(stream.events(from: #"{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","content":[{"type":"text","text":"No issues.\nMore"}]}]}}"#)
+                == [.toolFinished(id: "t1", isError: false, summary: "No issues.")])
+        #expect(stream.events(from: #"{"type":"result","subtype":"success","is_error":false,"total_cost_usd":0.01,"result":"pong"}"#) == [.finished])
+        #expect(stream.costUSD == 0.01)
+
+        // A call that comes before any text is still announced once, not again with its whole message.
+        var early = ClaudeCodeStream()
+        #expect(early.events(from: #"{"type":"stream_event","event":{"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"t9","name":"mcp__texfolio__typeset","input":{}}}}"#).count == 1)
+        #expect(early.events(from: #"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t9","name":"mcp__texfolio__typeset","input":{}}]}}"#) == [.toolInput(id: "t9", input: [:])])
+        // Without partial messages, whole messages carry everything.
+        var whole = ClaudeCodeStream()
+        #expect(whole.events(from: #"{"type":"assistant","message":{"content":[{"type":"text","text":"hi"},{"type":"tool_use","id":"t2","name":"x","input":{}}]}}"#)
+                == [.text("hi"), .toolStarted(id: "t2", name: "x"), .toolInput(id: "t2", input: [:])])
+        #expect(stream.events(from: #"{"type":"result","subtype":"error_during_execution","is_error":true,"result":"Not logged in"}"#) == [.failed("Not logged in")])
     }
 }

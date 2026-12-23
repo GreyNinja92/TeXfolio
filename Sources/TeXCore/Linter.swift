@@ -18,6 +18,11 @@ public struct LintIssue: Hashable, Sendable {
 public enum SourceLinter {
     static let verbatimEnvironments: Set<String> = ["verbatim", "verbatim*", "lstlisting", "minted", "Verbatim", "comment", "filecontents", "filecontents*"]
 
+    /// Environments, labels, references and citations in one pattern, so a line is searched once.
+    /// Groups: 1–2 `\\begin`/`\\end` and its name, 3 a label, 4 referenced keys, 5 cited keys.
+    private static let commandRE = try! NSRegularExpression(pattern:
+        #"\\(begin|end)\s*\{([^}]*)\}|\\label\{([^}]+)\}|\\(?:eq|page|auto|name|v|c|C)?ref\*?\{([^}]+)\}|\\[a-zA-Z]*cite[a-zA-Z]*\*?(?:\[[^\]]*\])*\{([^}]+)\}"#)
+
     /// - Parameters:
     ///   - citationKeys: keys known from the bibliography; nil skips the citation check.
     ///   - checkReferences: pass false when labels may live in other files of the project.
@@ -33,11 +38,6 @@ public enum SourceLinter {
         var lastDollarLine = 0
         var afterEnd = false
 
-        let envRE = try? NSRegularExpression(pattern: #"\\(begin|end)\s*\{([^}]*)\}"#)
-        let labelRE = try? NSRegularExpression(pattern: #"\\label\{([^}]+)\}"#)
-        let refRE = try? NSRegularExpression(pattern: #"\\(?:eq|page|auto|name|v|c|C)?ref\*?\{([^}]+)\}"#)
-        let citeRE = try? NSRegularExpression(pattern: #"\\[a-zA-Z]*cite[a-zA-Z]*\*?(?:\[[^\]]*\])*\{([^}]+)\}"#)
-
         func closeParagraph() {
             if dollars % 2 == 1 { issues.append(LintIssue(line: lastDollarLine, severity: .warning, message: "A $ here opens maths that is never closed")) }
             dollars = 0
@@ -52,85 +52,79 @@ public enum SourceLinter {
                 if raw.contains("\\end{\(v)}") { verbatim = nil; if !environments.isEmpty { environments.removeLast() } }
                 return
             }
-            // Drop the comment.
-            var line = raw
-            var searchFrom = line.startIndex
-            while let p = line[searchFrom...].firstIndex(of: "%") {
-                var backslashes = 0
-                var i = p
-                while i > line.startIndex, line[line.index(before: i)] == "\\" { backslashes += 1; i = line.index(before: i) }
-                if backslashes % 2 == 0 { line = String(line[..<p]); break }
-                searchFrom = line.index(after: p)
-            }
-            if line.trimmingCharacters(in: .whitespaces).isEmpty {
-                if raw.trimmingCharacters(in: .whitespaces).isEmpty { closeParagraph() }
-                return
-            }
-
-            // Braces and dollars.
-            var escaped = false
-            for ch in line {
-                if escaped { escaped = false; continue }
-                switch ch {
-                case "\\": escaped = true
-                case "{": braces.append(lineNo)
-                case "}":
+            // One pass over the bytes: braces and dollars, stopping at the comment.
+            var escaped = false, hasText = false, hasBackslash = false
+            var codeEnd: Int?
+            var index = 0
+            for byte in raw.utf8 {
+                defer { index += 1 }
+                if escaped { escaped = false; hasText = true; continue }
+                switch byte {
+                case 92: escaped = true; hasBackslash = true; hasText = true        // \
+                case 37: codeEnd = index                                            // %
+                case 123: braces.append(lineNo); hasText = true                     // {
+                case 125:                                                           // }
+                    hasText = true
                     if braces.isEmpty {
                         issues.append(LintIssue(line: lineNo, severity: .error, message: "This } has no matching {"))
                     } else {
                         braces.removeLast()
                     }
-                case "$":
-                    dollars += 1
-                    lastDollarLine = lineNo
-                default: break
+                case 36: dollars += 1; lastDollarLine = lineNo; hasText = true      // $
+                case 32, 9: break
+                default: hasText = true
                 }
+                if codeEnd != nil { break }
             }
-
+            if !hasText {
+                // A blank line ends the paragraph; a line that is only a comment doesn't.
+                if codeEnd == nil { closeParagraph() }
+                return
+            }
+            // Every construct checked below starts with a backslash.
+            guard hasBackslash else { return }
+            let line = codeEnd.map { String(decoding: raw.utf8.prefix($0), as: UTF8.self) } ?? raw
             let ns = line as NSString
-            let whole = NSRange(location: 0, length: ns.length)
-            envRE?.enumerateMatches(in: line, range: whole) { m, _, stop in
-                guard let m else { return }
-                let kind = ns.substring(with: m.range(at: 1))
-                let name = ns.substring(with: m.range(at: 2))
-                if kind == "begin" {
-                    environments.append((name, lineNo))
-                    if verbatimEnvironments.contains(name) {
-                        // …unless it closes on the same line.
-                        if !ns.substring(from: NSMaxRange(m.range)).contains("\\end{\(name)}") { verbatim = name } else { environments.removeLast() }
-                        stop.pointee = true
+            var stopped = false
+            commandRE.enumerateMatches(in: line, range: NSRange(location: 0, length: ns.length)) { m, _, stop in
+                guard let m, !stopped else { return }
+                if m.range(at: 1).location != NSNotFound {
+                    let kind = ns.substring(with: m.range(at: 1))
+                    let name = ns.substring(with: m.range(at: 2))
+                    if kind == "begin" {
+                        environments.append((name, lineNo))
+                        if verbatimEnvironments.contains(name) {
+                            // …unless it closes on the same line.
+                            if !ns.substring(from: NSMaxRange(m.range)).contains("\\end{\(name)}") { verbatim = name } else { environments.removeLast() }
+                            stopped = true
+                            stop.pointee = true
+                        }
+                    } else if environments.last?.name == name {
+                        environments.removeLast()
+                        if name == "document" { afterEnd = true }
+                    } else if let index = environments.lastIndex(where: { $0.name == name }) {
+                        for open in environments[(index + 1)...] {
+                            issues.append(LintIssue(line: open.line, severity: .error, message: "\\begin{\(open.name)} is never closed (\\end{\(name)} on line \(lineNo) comes first)"))
+                        }
+                        environments.removeSubrange(index...)
+                    } else {
+                        issues.append(LintIssue(line: lineNo, severity: .error, message: "\\end{\(name)} has no matching \\begin{\(name)}"))
                     }
-                } else if environments.last?.name == name {
-                    environments.removeLast()
-                    if name == "document" { afterEnd = true }
-                } else if let index = environments.lastIndex(where: { $0.name == name }) {
-                    for open in environments[(index + 1)...] {
-                        issues.append(LintIssue(line: open.line, severity: .error, message: "\\begin{\(open.name)} is never closed (\\end{\(name)} on line \(lineNo) comes first)"))
+                } else if m.range(at: 3).location != NSNotFound {
+                    let key = ns.substring(with: m.range(at: 3))
+                    if let first = labels[key] {
+                        issues.append(LintIssue(line: lineNo, severity: .warning, message: "Label “\(key)” is already defined on line \(first)"))
+                    } else {
+                        labels[key] = lineNo
                     }
-                    environments.removeSubrange(index...)
-                } else {
-                    issues.append(LintIssue(line: lineNo, severity: .error, message: "\\end{\(name)} has no matching \\begin{\(name)}"))
-                }
-            }
-            labelRE?.enumerateMatches(in: line, range: whole) { m, _, _ in
-                guard let m else { return }
-                let key = ns.substring(with: m.range(at: 1))
-                if let first = labels[key] {
-                    issues.append(LintIssue(line: lineNo, severity: .warning, message: "Label “\(key)” is already defined on line \(first)"))
-                } else {
-                    labels[key] = lineNo
-                }
-            }
-            refRE?.enumerateMatches(in: line, range: whole) { m, _, _ in
-                guard let m else { return }
-                for key in ns.substring(with: m.range(at: 1)).split(separator: ",") {
-                    references.append((key.trimmingCharacters(in: .whitespaces), lineNo))
-                }
-            }
-            citeRE?.enumerateMatches(in: line, range: whole) { m, _, _ in
-                guard let m else { return }
-                for key in ns.substring(with: m.range(at: 1)).split(separator: ",") {
-                    citations.append((key.trimmingCharacters(in: .whitespaces), lineNo))
+                } else if m.range(at: 4).location != NSNotFound {
+                    for key in ns.substring(with: m.range(at: 4)).split(separator: ",") {
+                        references.append((key.trimmingCharacters(in: .whitespaces), lineNo))
+                    }
+                } else if m.range(at: 5).location != NSNotFound {
+                    for key in ns.substring(with: m.range(at: 5)).split(separator: ",") {
+                        citations.append((key.trimmingCharacters(in: .whitespaces), lineNo))
+                    }
                 }
             }
         }
@@ -290,36 +284,61 @@ public enum BibIndex {
         return out
     }
 
+    private static let fieldREs: [String: NSRegularExpression] = {
+        var out: [String: NSRegularExpression] = [:]
+        for name in ["author", "editor", "title", "year", "date"] {
+            out[name] = try! NSRegularExpression(pattern: "(?i)(?<![A-Za-z])" + name + "\\s*=\\s*")
+        }
+        return out
+    }()
+    private static let logoRE = try! NSRegularExpression(pattern: #"\\(LaTeXe|LaTeX|BibTeX|TeX)\b\s*"#)
+    private static let commandRE = try! NSRegularExpression(pattern: #"\\[a-zA-Z]+\s*|\\."#)
+
     /// The value of `name = {…}`, `name = "…"` or `name = 1984`, cleaned of braces and TeX commands.
     static func field(_ name: String, in body: String) -> String? {
-        guard let re = try? NSRegularExpression(pattern: "(?i)(?<![A-Za-z])" + name + "\\s*=\\s*") else { return nil }
+        guard let re = fieldREs[name] ?? (try? NSRegularExpression(pattern: "(?i)(?<![A-Za-z])" + name + "\\s*=\\s*")) else { return nil }
         let ns = body as NSString
         guard let m = re.firstMatch(in: body, range: NSRange(location: 0, length: ns.length)) else { return nil }
         var i = NSMaxRange(m.range)
         guard i < ns.length else { return nil }
-        var raw = ""
         let open = ns.character(at: i)
+        let start: Int
         if open == 123 {                // {
+            start = i + 1
             var depth = 0
             while i < ns.length {
                 let c = ns.character(at: i)
-                if c == 123 { depth += 1; if depth == 1 { i += 1; continue } }
-                if c == 125 { depth -= 1; if depth == 0 { break } }
-                raw.append(Character(UnicodeScalar(c) ?? " "))
+                if c == 123 { depth += 1 } else if c == 125 { depth -= 1; if depth == 0 { break } }
                 i += 1
             }
         } else if open == 34 {          // "
             i += 1
-            while i < ns.length, ns.character(at: i) != 34 { raw.append(Character(UnicodeScalar(ns.character(at: i)) ?? " ")); i += 1 }
+            start = i
+            while i < ns.length, ns.character(at: i) != 34 { i += 1 }
         } else {
-            while i < ns.length, ns.character(at: i) != 44, ns.character(at: i) != 10 { raw.append(Character(UnicodeScalar(ns.character(at: i)) ?? " ")); i += 1 }
+            start = i
+            while i < ns.length, ns.character(at: i) != 44, ns.character(at: i) != 10 { i += 1 }
         }
-        // Keep the logos readable before other commands are dropped.
-        var s = raw.replacingOccurrences(of: #"\\(LaTeXe|LaTeX|BibTeX|TeX)\b\s*"#, with: "$1", options: .regularExpression)
-        s = s.replacingOccurrences(of: #"\\[a-zA-Z]+\s*|\\."#, with: "", options: .regularExpression)
-        s = s.replacingOccurrences(of: "{", with: "").replacingOccurrences(of: "}", with: "").replacingOccurrences(of: "~", with: " ")
-        s = s.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces)
-        return s.isEmpty ? nil : s
+        var s = ns.substring(with: NSRange(location: start, length: max(0, i - start)))
+        if s.utf8.contains(92) {
+            // Keep the logos readable before other commands are dropped.
+            s = logoRE.stringByReplacingMatches(in: s, range: NSRange(location: 0, length: (s as NSString).length), withTemplate: "$1")
+            s = commandRE.stringByReplacingMatches(in: s, range: NSRange(location: 0, length: (s as NSString).length), withTemplate: "")
+        }
+        // Braces go, ~ becomes a space, and runs of white space collapse to one.
+        var out = String.UnicodeScalarView()
+        var pendingSpace = false
+        for scalar in s.unicodeScalars {
+            if scalar == "{" || scalar == "}" { continue }
+            if scalar == "~" || scalar.properties.isWhitespace {
+                pendingSpace = true
+                continue
+            }
+            if pendingSpace, !out.isEmpty { out.append(" ") }
+            pendingSpace = false
+            out.append(scalar)
+        }
+        return out.isEmpty ? nil : String(out)
     }
 
     /// "Knuth", "Knuth & Lamport", "Knuth et al."

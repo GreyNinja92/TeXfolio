@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import TeXCore
 
-/// Maps character offsets to line numbers. Rebuilt lazily after edits.
+/// Maps character offsets to line numbers. Built once, then kept up to date edit by edit.
 final class LineIndex {
     private var starts: [Int] = [0]
     private var valid = false
@@ -20,6 +20,32 @@ final class LineIndex {
         }
         starts = out
         valid = true
+    }
+
+    /// Brings the index up to date after an edit by re-reading only the edited text. `range`
+    /// is the edited range in the new text and `delta` the change in length, as the text
+    /// storage reports them.
+    func edited(_ range: NSRange, changeInLength delta: Int, in s: NSString) {
+        guard valid else { return }
+        let oldEnd = NSMaxRange(range) - delta
+        guard oldEnd >= range.location, NSMaxRange(range) <= s.length else { valid = false; return }
+        // Line starts inside the replaced text go; the ones after it move by `delta`.
+        var lo = 0, hi = starts.count
+        while lo < hi {
+            let mid = (lo + hi) / 2
+            if starts[mid] > range.location { hi = mid } else { lo = mid + 1 }
+        }
+        let first = lo
+        var last = first
+        while last < starts.count, starts[last] <= oldEnd { last += 1 }
+        var fresh: [Int] = []
+        if range.length > 0 {
+            var buffer = [unichar](repeating: 0, count: range.length)
+            s.getCharacters(&buffer, range: range)
+            for i in 0..<range.length where buffer[i] == 10 { fresh.append(range.location + i + 1) }
+        }
+        if delta != 0 { for i in last..<starts.count { starts[i] += delta } }
+        starts.replaceSubrange(first..<last, with: fresh)
     }
 
     func lineCount(in s: NSString) -> Int { ensure(s); return starts.count }
@@ -43,7 +69,7 @@ final class LineIndex {
 }
 
 /// Draws ·, → and ¬ for spaces, tabs and line breaks when "Show Invisible Characters" is on.
-nonisolated final class SourceLayoutManager: NSLayoutManager, @unchecked Sendable {
+nonisolated final class SourceLayoutManager: NSLayoutManager {
     var showsInvisibles = false
     var invisiblesColor = NSColor.tertiaryLabelColor
     var invisiblesFont = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
@@ -74,7 +100,8 @@ nonisolated final class SourceLayoutManager: NSLayoutManager, @unchecked Sendabl
 /// The source editor: an `NSTextView` with TeX-aware typing, completion and navigation.
 final class SourceTextView: NSTextView {
     weak var workspace: Workspace?
-    let lineIndex = LineIndex()
+    /// Shared by every view of the same text, so one update serves them all.
+    var lineIndex = LineIndex()
     var theme = EditorTheme.light
     var highlightsCurrentLine = true
     var autoClosesBrackets = true
@@ -284,7 +311,7 @@ final class SourceTextView: NSTextView {
         let after = ns.substring(with: NSRange(location: NSMaxRange(sel), length: max(0, NSMaxRange(line) - NSMaxRange(sel)))).trimmingCharacters(in: .whitespacesAndNewlines)
 
         if autoClosesEnvironments, sel.length == 0, after.isEmpty,
-           let env = Self.environmentOpened(by: before), needsClosing(env, after: NSMaxRange(line)) {
+           let env = Self.environmentOpened(by: before), needsClosing(env) {
             let inner = env == "document" ? indent : indent + indentUnit
             let item = ["itemize", "enumerate", "description"].contains(env) ? "\\item " : ""
             let text = "\n" + inner + item + "\n" + indent + "\\end{\(env)}"
@@ -306,7 +333,7 @@ final class SourceTextView: NSTextView {
     }
 
     /// True when `\begin{env}` outnumbers `\end{env}` in the document, i.e. this one is unclosed.
-    private func needsClosing(_ env: String, after location: Int) -> Bool {
+    private func needsClosing(_ env: String) -> Bool {
         let full = string
         let begins = full.components(separatedBy: "\\begin{\(env)}").count - 1
         let ends = full.components(separatedBy: "\\end{\(env)}").count - 1
@@ -577,16 +604,27 @@ final class SourceTextView: NSTextView {
     /// Writes each problem beside the line it belongs to, so there's no need to open the console.
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
-        guard showsInlineIssues, !inlineIssues.isEmpty, let lm = layoutManager else { return }
+        guard showsInlineIssues, !inlineIssues.isEmpty, let lm = layoutManager, let tc = textContainer else { return }
         let text = ns
-        let count = lineIndex.lineCount(in: text)
+        guard text.length > 0 else { return }
         let visible = visibleRect
-        for (line, issue) in inlineIssues where line >= 1 && line <= count {
+        // Only the lines being drawn are looked up; asking about the others would lay them out.
+        let area = dirtyRect.intersection(visible).offsetBy(dx: -textContainerOrigin.x, dy: -textContainerOrigin.y)
+        let chars = lm.characterRange(forGlyphRange: lm.glyphRange(forBoundingRect: area, in: tc), actualGlyphRange: nil)
+        let firstLine = lineIndex.lineNumber(at: chars.location, in: text)
+        let lastLine = lineIndex.lineNumber(at: NSMaxRange(chars), in: text)
+        let font = NSFont.systemFont(ofSize: max(10, (self.font?.pointSize ?? 13) - 2))
+        let style = NSMutableParagraphStyle()
+        style.lineBreakMode = .byTruncatingTail
+        let textHeight = font.ascender - font.descender
+
+        for line in firstLine...lastLine {
+            guard let issue = inlineIssues[line] else { continue }
             let start = lineIndex.location(ofLine: line, in: text)
             let range = text.lineRange(for: NSRange(location: start, length: 0))
             var fragment = lm.extraLineFragmentRect
             var usedMaxX = fragment.minX
-            if range.length > 0, text.length > 0 {
+            if range.length > 0 {
                 let last = min(max(range.location, NSMaxRange(range) - 1), text.length - 1)
                 let g = lm.glyphIndexForCharacter(at: last)
                 fragment = lm.lineFragmentRect(forGlyphAt: g, effectiveRange: nil)
@@ -596,9 +634,6 @@ final class SourceTextView: NSTextView {
             guard fragment.height > 0, y + fragment.height >= dirtyRect.minY, y <= dirtyRect.maxY else { continue }
 
             let tint: NSColor = issue.severity == .error ? .systemRed : .systemOrange
-            let font = NSFont.systemFont(ofSize: max(10, (self.font?.pointSize ?? 13) - 2))
-            let style = NSMutableParagraphStyle()
-            style.lineBreakMode = .byTruncatingTail
             let attrs: [NSAttributedString.Key: Any] = [
                 .font: font, .paragraphStyle: style,
                 .foregroundColor: theme.isDark ? tint.blended(withFraction: 0.35, of: .white) ?? tint : tint.blended(withFraction: 0.25, of: .black) ?? tint,
@@ -613,7 +648,6 @@ final class SourceTextView: NSTextView {
             let pill = NSRect(x: right - width, y: y + 2, width: width, height: fragment.height - 4)
             (theme.background.nsColor.blended(withFraction: theme.isDark ? 0.26 : 0.14, of: tint) ?? tint).setFill()
             NSBezierPath(roundedRect: pill, xRadius: 5, yRadius: 5).fill()
-            let textHeight = font.ascender - font.descender
             message.draw(in: NSRect(x: pill.minX + 9, y: pill.minY + (pill.height - textHeight) / 2 - 0.5, width: pill.width - 16, height: textHeight + 2), withAttributes: attrs)
         }
     }

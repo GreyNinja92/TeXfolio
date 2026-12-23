@@ -181,7 +181,7 @@ extension SourceTextView {
             if before.hasSuffix("\\begin") {
                 inEnvironmentName = true
             } else if before.hasSuffix("\\end") {
-                guard let open = TeXEditing.openEnvironment(in: text, before: range.location - 4), ("{" + open).hasPrefix(prefix), "{" + open != prefix || true else { return nil }
+                guard let open = TeXEditing.openEnvironment(in: text, before: range.location - 4), ("{" + open).hasPrefix(prefix) else { return nil }
                 return (range, [Suggestion(title: open, kind: .environment, detail: "close", template: "{\(open)}")])
             } else {
                 range = NSRange(location: range.location + 1, length: range.length - 1)

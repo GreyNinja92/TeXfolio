@@ -51,11 +51,19 @@ nonisolated enum Prefs {
     static let previewMatchesAppearance = "preview.matchAppearance"
     static let previewAutoScale = "preview.autoScale"
     static let previewPinControls = "preview.pinControls"
-    static let showMinimapLabels = "editor.minimapLabels"
+
+    // Assistant
+    static let assistantBackend = "assistant.backend"          // claudeCode | api
+    static let assistantModel = "assistant.model"              // "" = the backend's default
+    static let assistantEffort = "assistant.effort"            // low | medium | high | xhigh
+    static let assistantWebSearch = "assistant.webSearch"
+    static let assistantUserServers = "assistant.userMCPServers"
+    static let assistantRemoteServers = "assistant.remoteMCPServers"   // [[name, url]]
+    static let claudeCodePath = "assistant.claudeCodePath"
+    static let mcpServer = "assistant.mcpServer"
 
     // Window
     static let layout = "window.layout"
-    static let sidebarTab = "window.sidebarTab"
 
     static var defaults: UserDefaults { .standard }
 
@@ -71,7 +79,9 @@ nonisolated enum Prefs {
             texBin: "/Library/TeX/texbin", consoleMode: "onError", autoTypeset: false, syncAfterTypeset: true,
             trashAuxWholeFolder: false, jumpToFirstError: true,
             displayMode: "continuous", previewMatchesAppearance: false, previewAutoScale: true,
-            layout: "split", sidebarTab: "outline",
+            layout: "split",
+            assistantBackend: "claudeCode", assistantModel: "", assistantEffort: "medium", assistantWebSearch: false,
+            assistantUserServers: false, claudeCodePath: "", mcpServer: false,
         ])
     }
 
@@ -100,29 +110,9 @@ nonisolated enum Prefs {
         default: NSApp.appearance = nil
         }
     }
-
-    static func editorFont() -> NSFont {
-        let size = max(8, defaults.double(forKey: fontSize))
-        let name = defaults.string(forKey: fontName) ?? ""
-        if !name.isEmpty, let f = NSFont(name: name, size: size) { return f }
-        return .monospacedSystemFont(ofSize: size, weight: .regular)
-    }
 }
 
 extension RGBA {
     var nsColor: NSColor { NSColor(srgbRed: r, green: g, blue: b, alpha: a) }
     var color: Color { Color(nsColor) }
-}
-
-extension EditorTheme {
-    /// The theme to use for the current appearance and the user's choice.
-    static func current(dark: Bool, library: AppLibrary = .shared) -> EditorTheme {
-        let name = Prefs.defaults.string(forKey: Prefs.theme) ?? "Automatic"
-        if name == "Automatic" { return dark ? .dark : .light }
-        return library.themes.first { $0.name == name } ?? (dark ? .dark : .light)
-    }
-}
-
-extension NSAppearance {
-    var isDark: Bool { bestMatch(from: [.darkAqua, .aqua]) == .darkAqua }
 }

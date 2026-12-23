@@ -257,17 +257,17 @@ final class EditorController: NSObject, NSTextViewDelegate, NSTextStorageDelegat
 
     // MARK: Settings
 
-    private var baseAttributes: [NSAttributedString.Key: Any] {
-        [.font: settings.font, .foregroundColor: settings.theme.text.nsColor, .paragraphStyle: paragraphStyle]
-    }
+    /// The font, colour and paragraph style of plain text, worked out when settings change
+    /// instead of on every keystroke.
+    private var baseAttributes: [NSAttributedString.Key: Any] = [:]
 
-    private var paragraphStyle: NSParagraphStyle {
+    private func makeBaseAttributes() -> [NSAttributedString.Key: Any] {
         let p = NSMutableParagraphStyle()
         let space = (" " as NSString).size(withAttributes: [.font: settings.font]).width
         p.tabStops = []
         p.defaultTabInterval = space * CGFloat(max(1, settings.tabWidth))
         p.lineHeightMultiple = CGFloat(max(1, settings.lineSpacing))
-        return p
+        return [.font: settings.font, .foregroundColor: settings.theme.text.nsColor, .paragraphStyle: p]
     }
 
     func apply(_ new: EditorSettings, force: Bool) {
@@ -292,11 +292,12 @@ final class EditorController: NSObject, NSTextViewDelegate, NSTextStorageDelegat
         tv.isContinuousSpellCheckingEnabled = new.spellCheck
 
         if appearanceChanged {
+            baseAttributes = makeBaseAttributes()
             tv.backgroundColor = theme.background.nsColor
             tv.insertionPointColor = theme.insertionPoint.nsColor
             tv.font = new.font
             tv.textColor = theme.text.nsColor
-            tv.defaultParagraphStyle = paragraphStyle
+            tv.defaultParagraphStyle = baseAttributes[.paragraphStyle] as? NSParagraphStyle
             tv.typingAttributes = baseAttributes
             if let sel = theme.selection {
                 tv.selectedTextAttributes = [.backgroundColor: sel.nsColor]
@@ -366,8 +367,38 @@ final class EditorController: NSObject, NSTextViewDelegate, NSTextStorageDelegat
 
     // MARK: Syntax colouring
 
+    /// Characters coloured per slice when a long document is coloured in the background.
+    private static let colouringSlice = 60_000
+    /// Where background colouring resumes; nil when there's none in progress.
+    private var colouringCursor: Int?
+    private var colouringGeneration = 0
+
+    /// Colours the whole document. A long one gets what's on screen straight away and the
+    /// rest in slices between events, so opening it or changing theme doesn't stall the window.
     func highlightAll() {
-        highlight(NSRange(location: 0, length: storage.length))
+        colouringGeneration += 1
+        let length = storage.length
+        guard length > Self.colouringSlice else {
+            colouringCursor = nil
+            highlight(NSRange(location: 0, length: length))
+            return
+        }
+        if let tv = textView, let lm = tv.layoutManager, let tc = tv.textContainer, !tv.visibleRect.isEmpty {
+            let area = tv.visibleRect.offsetBy(dx: -tv.textContainerOrigin.x, dy: -tv.textContainerOrigin.y)
+            highlight(lm.characterRange(forGlyphRange: lm.glyphRange(forBoundingRect: area, in: tc), actualGlyphRange: nil))
+        }
+        colouringCursor = 0
+        colourNextSlice(generation: colouringGeneration)
+    }
+
+    private func colourNextSlice(generation: Int) {
+        guard generation == colouringGeneration, let start = colouringCursor, layoutManager != nil else { return }
+        let length = storage.length
+        guard start < length else { colouringCursor = nil; return }
+        let lines = SyntaxScanner.lineRange(storage.string as NSString, covering: NSRange(location: start, length: min(Self.colouringSlice, length - start)))
+        highlight(lines)
+        colouringCursor = NSMaxRange(lines)
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(4)) { [weak self] in self?.colourNextSlice(generation: generation) }
     }
 
     private func highlight(_ range: NSRange) {
@@ -404,7 +435,10 @@ final class EditorController: NSObject, NSTextViewDelegate, NSTextStorageDelegat
                                  range editedRange: NSRange, changeInLength delta: Int) {
         MainActor.assumeIsolated {
             guard editedMask.contains(.editedCharacters) else { return }
-            textView?.lineIndex.invalidate()
+            // The line index and the minimap follow the edit itself, not the whole text.
+            textView?.lineIndex.edited(editedRange, changeInLength: delta, in: storage.string as NSString)
+            container.minimap.edited(editedRange)
+            if let cursor = colouringCursor, editedRange.location < cursor { colouringCursor = max(editedRange.location, cursor + delta) }
             textView?.forgetBracePair()
             dirty = dirty.map { NSUnionRange($0, editedRange) } ?? editedRange
             guard !highlightScheduled else { return }
@@ -419,7 +453,6 @@ final class EditorController: NSObject, NSTextViewDelegate, NSTextStorageDelegat
                 }
                 self.dirty = nil
                 self.container.gutter.refresh()
-                self.container.minimap.reload()
                 self.workspace?.textDidChange()
             }
         }

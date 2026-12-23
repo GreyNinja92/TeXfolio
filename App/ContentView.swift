@@ -56,6 +56,16 @@ struct ContentView: View {
             }
         }
         .animation(.snappy(duration: 0.18), value: workspace.paletteQuery != nil)
+        .overlay(alignment: .bottomTrailing) {
+            if workspace.assistant.isOpen {
+                AssistantPanel(workspace: workspace)
+                    .padding(.trailing, 16)
+                    .padding(.bottom, 36)
+                    .padding(.top, 12)
+                    .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .bottomTrailing)))
+            }
+        }
+        .animation(.snappy(duration: 0.2), value: workspace.assistant.isOpen)
         .sheet(item: $workspace.sheet) { sheet in
             switch sheet {
             case .matrix: MatrixSheet(workspace: workspace)
@@ -110,6 +120,15 @@ struct ContentView: View {
                 Label("Insert", systemImage: "plus")
             }
             .help("Insert a macro, symbol, matrix or table")
+        }
+
+        ToolbarItem(id: "assistant", placement: .primaryAction) {
+            Button {
+                workspace.assistant.toggle()
+            } label: {
+                Label("Claude", systemImage: "sparkles")
+            }
+            .help(workspace.assistant.isOpen ? "Hide Claude (⌥⌘A)" : "Ask Claude about this document (⌥⌘A)")
         }
 
         ToolbarItem(id: "minimap", placement: .primaryAction) {
@@ -306,6 +325,23 @@ struct EditorColumn: View {
                     }
                 }
                 .animation(.snappy(duration: 0.16), value: workspace.symbolPickerAnchor != nil)
+                .overlay(alignment: .topLeading) {
+                    if let assist = workspace.inlineAssist {
+                        GeometryReader { geo in
+                            // Open below the selection when there's room for a full card, above it otherwise.
+                            let below = assist.anchor.y + 6 + 300 <= geo.size.height
+                            Color.black.opacity(0.001)
+                                .onTapGesture { workspace.dismissInlineAssist() }
+                            InlineAssistCard(workspace: workspace, state: assist)
+                                .frame(maxHeight: .infinity, alignment: below ? .top : .bottom)
+                                .padding(.top, below ? assist.anchor.y + 6 : 8)
+                                .padding(.bottom, below ? 8 : max(8, geo.size.height - assist.anchor.y + 26))
+                                .offset(x: max(8, min(assist.anchor.x - 24, geo.size.width - InlineAssistCard.width - 8)))
+                        }
+                        .transition(.opacity)
+                    }
+                }
+                .animation(.snappy(duration: 0.16), value: workspace.inlineAssist != nil)
             if workspace.splitEditor, !workspace.focusMode {
                 Divider()
                 SecondaryEditor(workspace: workspace, settings: settings)
@@ -374,6 +410,13 @@ struct StatusBar: View {
             }
 
             Spacer(minLength: 8)
+
+            if MCPServer.shared.clients > 0, !workspace.assistant.isRunning {
+                Label("Claude connected", systemImage: "sparkles")
+                    .labelStyle(.titleAndIcon)
+                    .foregroundStyle(.secondary)
+                    .help("A Claude app is connected to TeXfolio and can read and edit open documents. Turn this off in Settings ▸ Assistant.")
+            }
 
             if !workspace.outline.isEmpty {
                 Menu {

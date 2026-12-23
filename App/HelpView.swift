@@ -133,6 +133,29 @@ enum HelpContent {
                 "While the cursor is inside maths, the typeset formula appears above the line. It uses your document’s own preamble, so your macros work. Turn it off in **Settings ▸ Editor**.",
             ]),
         ]),
+        HelpTopic(title: "Claude", systemImage: "sparkles", summary: "Ask about a document, have it changed, and let other Claude apps work here.", sections: [
+            .init(heading: "Asking Claude", body: [
+                "The **sparkles** button in the toolbar (⌥⌘A) opens a conversation with Claude in the corner of the window. Ask a question about the document, or ask for a change. Claude reads what it needs, edits the document, and typesets to check its work; each step is listed as it happens.",
+                "Every edit Claude makes is in the document’s undo history, so ⌘Z takes it back, and the change bars in the gutter show which lines it touched. Nothing is saved until the document is saved or typeset.",
+                "A reply that contains LaTeX shows it in a block with **Insert**, which puts it at the cursor.",
+                "⌨ ⌥⌘A | Show or hide Claude",
+                "⌨ ⌃⌥⌘N | New conversation",
+            ]),
+            .init(heading: "Asking in place", body: [
+                "**Assistant ▸ Ask Claude…** (⌘I) opens a small card under the cursor. With text selected, say how to change it, or pick Improve, Fix grammar, Shorten or More formal. With nothing selected, say what to write. The result is shown first; ⌘Return puts it in, Esc discards it.",
+                "On a line with an error, click the red dot and choose **Fix with Claude**.",
+            ]),
+            .init(heading: "How Claude is reached", body: [
+                "**Settings ▸ Assistant** offers two ways. **Claude Code** uses the Claude Code already installed on this Mac, signed in as you are there; its own tools for running commands and changing files are switched off, so it works only through TeXfolio. **Claude API** calls Anthropic directly with a key that is kept in your keychain.",
+                "Nothing is sent until you ask. When you do, your question and the parts of your documents Claude reads go to Anthropic.",
+            ]),
+            .init(heading: "Other Claude apps and MCP", body: [
+                "TeXfolio is an MCP server. Claude Desktop, Claude Code and other MCP clients on this Mac can list the open documents, read them with unsaved changes, see errors and warnings, search the project, edit, create files in the project folder, and typeset.",
+                "Set it up in **Settings ▸ Assistant**: **Add to Claude Code** registers it for every project; **Install in Claude Desktop…** builds an extension and hands it to Claude; **Copy Configuration** gives the JSON for any other client.",
+                "Clients reach only open documents and the folders of their projects, and only while TeXfolio is running. The status line says **Claude connected** while one is attached. It is off until you set a client up or switch **Let Claude apps work in TeXfolio** on, and switching that off stops it.",
+                "To give Claude more tools inside TeXfolio, turn on **Also use the MCP servers set up in Claude Code**, or with the API add remote MCP servers by URL.",
+            ]),
+        ]),
         HelpTopic(title: "Sharing and Automation", systemImage: "square.and.arrow.up", summary: "Export, printing and Shortcuts.", sections: [
             .init(heading: "Export", body: [
                 "**File ▸ Export…** (⇧⌘E) writes the PDF, a `.zip` of the project with every file it uses, a single flattened `.tex` file, plain text, or the pages as PNG images.",

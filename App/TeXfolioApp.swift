@@ -1,7 +1,6 @@
 import SwiftUI
 import TeXCore
 
-@main
 struct TeXfolioApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
@@ -63,8 +62,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSWindow.allowsAutomaticWindowTabbing = true
         Prefs.applyAppearance()
+        MCPServer.shared.applySetting()
         #if DEBUG
         if CommandLine.arguments.contains("--selftest") { SelfTest.run() }
+        if CommandLine.arguments.contains("--benchmark") { Benchmark.run() }
         #endif
         // With nothing to reopen, greet with recent documents and templates instead of an
         // Open panel or a blank page.
@@ -76,6 +77,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag { showWelcomeIfIdle() }
         return false
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        MCPServer.shared.stop()
     }
 
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }

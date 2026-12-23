@@ -99,6 +99,10 @@ final class Workspace {
             }
         }
     }
+    /// The conversation with Claude for this window.
+    @ObservationIgnored private(set) lazy var assistant = Assistant(workspace: self)
+    /// A request to Claude being made at the cursor; nil while there is none.
+    var inlineAssist: InlineAssist?
     /// Hides everything but the text.
     var focusMode = false
     var splitEditor = false
@@ -172,6 +176,10 @@ final class Workspace {
     var selectionLength = 0
     var currentOutlineID: Int?
     @ObservationIgnored private var analysisTask: Task<Void, Never>?
+    @ObservationIgnored private var ownership: [String: Bool] = [:]
+    @ObservationIgnored private var ownershipKey = ""
+    /// The last search for a main file that inputs this one, reused while it's fresh.
+    @ObservationIgnored private var rootSearch: (file: URL, at: Date, root: URL?)?
 
     // Preview
     var pdf: PDFDocument?
@@ -209,6 +217,9 @@ final class Workspace {
         analysisTask?.cancel()
         liveCheckTask?.cancel()
         equationTask?.cancel()
+        assistant.stop()
+        inlineAssist?.task?.cancel()
+        inlineAssist?.process?.terminate()
         if let window = previewWindow { previewWindow = nil; window.close() }
         try? FileManager.default.removeItem(at: liveCheckFolder)
         try? FileManager.default.removeItem(at: equationFolder)
@@ -521,10 +532,21 @@ final class Workspace {
         if let next { go(to: next) }
     }
 
+    /// Whether an issue belongs to the file in this window. Asked for every issue each time
+    /// the lists and markers are drawn, so the answer per file name is remembered.
     func isThisFile(_ issue: LogIssue) -> Bool {
         guard let root = rootURL, let mine = fileURL else { return false }
-        guard let f = issue.resolvedFile(rootDirectory: root.deletingLastPathComponent()) else { return issue.file == nil }
-        return f.resolvingSymlinksInPath().path == mine.resolvingSymlinksInPath().path
+        guard let name = issue.file else { return true }
+        let key = root.path + "\n" + mine.path
+        if key != ownershipKey {
+            ownershipKey = key
+            ownership = [:]
+        }
+        if let known = ownership[name] { return known }
+        let result = issue.resolvedFile(rootDirectory: root.deletingLastPathComponent())
+            .map { $0.resolvingSymlinksInPath().path == mine.resolvingSymlinksInPath().path } ?? false
+        ownership[name] = result
+        return result
     }
 
     /// Shows this file's issues in the gutter, on the minimap and beside their lines.
@@ -703,15 +725,20 @@ final class Workspace {
 
     func analyze(immediately: Bool) {
         analysisTask?.cancel()
-        let text = document.text
-        let file = fileURL
-        let bars = Prefs.defaults.string(forKey: Prefs.changeBars) ?? "saved"
-        let baseline: String? = bars == "off" || file == nil ? nil : bars == "git" ? (gitBaseline ?? document.savedText) : document.savedText
         analysisTask = Task { [weak self] in
             if !immediately { try? await Task.sleep(for: .milliseconds(350)) }
-            guard !Task.isCancelled else { return }
-            let result = await Self.analysis(of: text, file: file, baseline: baseline)
+            // The text is read once typing has paused, not copied on every keystroke.
             guard !Task.isCancelled, let self else { return }
+            let text = self.document.text
+            let file = self.fileURL
+            let bars = Prefs.defaults.string(forKey: Prefs.changeBars) ?? "saved"
+            let baseline: String? = bars == "off" || file == nil ? nil : bars == "git" ? (self.gitBaseline ?? self.document.savedText) : self.document.savedText
+            // Looking for the main file reads the folder's sources; once every few seconds is plenty.
+            var knownRoot: URL??
+            if !immediately, let last = self.rootSearch, last.file == file, Date().timeIntervalSince(last.at) < 15 { knownRoot = .some(last.root) }
+            let result = await Self.analysis(of: text, file: file, baseline: baseline, knownRoot: knownRoot)
+            guard !Task.isCancelled else { return }
+            if knownRoot == nil, let file { self.rootSearch = (file, Date(), result.searchedRoot) }
             if self.magic != result.magic { self.magic = result.magic }
             if self.outline != result.outline { self.outline = result.outline }
             self.editorStorage?.container.minimap.sections = result.outline
@@ -751,13 +778,22 @@ final class Workspace {
         var changed: IndexSet
         var stats: TextStatistics
         var lint: [LogIssue]
+        /// What the search for a main file found, whether or not this text needs one.
+        var searchedRoot: URL?
     }
 
     @concurrent
-    private static func analysis(of text: String, file: URL?, baseline: String?) async -> Analysis {
+    private static func analysis(of text: String, file: URL?, baseline: String?, knownRoot: URL??) async -> Analysis {
         let magic = MagicComments.parse(text)
         var allBibs: [URL] = []
-        let inferredRoot = magic.root == nil ? file.flatMap { ProjectExport.inferRoot(for: $0, text: text) } : nil
+        var inferredRoot: URL?
+        var searchedRoot: URL?
+        if magic.root == nil, let file, !ProjectExport.hasDocumentClass(text) {
+            searchedRoot = knownRoot ?? ProjectExport.inferRoot(for: file, text: text)
+            inferredRoot = searchedRoot
+        } else if let knownRoot {
+            searchedRoot = knownRoot
+        }
         let outline = Outline.items(in: text)
         let labels = Outline.labels(in: text)
         var keys: [String] = []
@@ -779,9 +815,7 @@ final class Workspace {
                     bibs.insert(root.deletingLastPathComponent().appendingPathComponent(name).standardizedFileURL)
                 }
             }
-            for bib in bibs.sorted(by: { $0.path < $1.path }) {
-                if let data = try? Data(contentsOf: bib) { entries += BibIndex.entries(in: TextEncodings.decode(data).text) }
-            }
+            for bib in bibs.sorted(by: { $0.path < $1.path }) { entries += BibCache.shared.entries(at: bib) }
             keys += entries.map(\.key)
             allBibs = bibs.sorted { $0.path < $1.path }
             // Other .bib files beside the document are offered too, so citing works before
@@ -791,9 +825,7 @@ final class Workspace {
                 .filter { $0.pathExtension.lowercased() == "bib" && !bibs.contains($0.standardizedFileURL) }
                 .sorted { $0.lastPathComponent < $1.lastPathComponent }
             allBibs += nearby.prefix(12)
-            for bib in nearby.prefix(12) {
-                if let data = try? Data(contentsOf: bib), data.count < 8_000_000 { entries += BibIndex.entries(in: TextEncodings.decode(data).text) }
-            }
+            for bib in nearby.prefix(12) { entries += BibCache.shared.entries(at: bib, sizeLimit: 8_000_000) }
         }
         var seenKeys = Set<String>()
         let citations = (keys.filter { key in !entries.contains { $0.key == key } }.map { BibEntry(key: $0) } + entries)
@@ -805,7 +837,8 @@ final class Workspace {
         let lint = !isTeX ? [] : SourceLinter.check(text, citationKeys: selfContained ? Set(keys) : nil, checkReferences: selfContained)
             .map { LogIssue(severity: $0.severity, message: $0.message, file: nil, line: $0.line) }
         return Analysis(magic: magic, outline: outline, labels: labels, keys: keys, citations: citations, bibFiles: allBibs, inferredRoot: inferredRoot,
-                        todos: isTeX ? TodoItem.items(in: text) : [], changed: baseline.map { LineDiff.changedLines(old: $0, new: text) } ?? [], stats: TextStatistics.compute(text), lint: lint)
+                        todos: isTeX ? TodoItem.items(in: text) : [], changed: baseline.map { LineDiff.changedLines(old: $0, new: text) } ?? [], stats: TextStatistics.compute(text), lint: lint,
+                        searchedRoot: searchedRoot)
     }
 
     var statistics: (document: TextStatistics, selection: TextStatistics?) {
@@ -838,23 +871,11 @@ final class Workspace {
 
     /// Opens the symbol picker just below the cursor.
     func showSymbolPicker() {
-        guard let tv = textView, let host = tv.suggestions.host, let lm = tv.layoutManager else { return }
+        guard let tv = textView else { return }
         if layout == .preview { layout = .split }
         tv.suggestions.hide()
-        let text = tv.string as NSString
-        var rect = NSRect(x: 0, y: 0, width: 1, height: 18)
-        if text.length > 0 {
-            let caret = min(tv.selectedRange().location, text.length)
-            let g = lm.glyphIndexForCharacter(at: min(caret, text.length - 1))
-            let line = lm.lineFragmentRect(forGlyphAt: g, effectiveRange: nil)
-            let p = lm.location(forGlyphAt: g)
-            rect = NSRect(x: line.minX + p.x, y: line.minY, width: 1, height: line.height)
-        }
-        rect.origin.x += tv.textContainerOrigin.x
-        rect.origin.y += tv.textContainerOrigin.y
-        let inHost = host.convert(rect, from: tv)
-        let top = host.isFlipped ? inHost.maxY : host.bounds.height - inHost.minY
-        symbolPickerAnchor = CGPoint(x: inHost.minX, y: top)
+        inlineAssist = nil
+        symbolPickerAnchor = caretAnchor()
     }
 
     func insert(snippet: String) {
@@ -983,6 +1004,31 @@ final class Workspace {
             let url = path.hasPrefix("/") ? URL(fileURLWithPath: path) : (dir ?? URL(fileURLWithPath: "/")).appendingPathComponent(path)
             AppLibrary.shared.open(url, line: nil)
         }
+    }
+}
+
+/// Parsed `.bib` files, kept until the file changes on disk. A bibliography is read on
+/// every analysis of the source that cites it, and it rarely changes between two of them.
+nonisolated final class BibCache: @unchecked Sendable {
+    static let shared = BibCache()
+    private let lock = NSLock()
+    private var parsed: [String: (modified: Date, size: Int, entries: [BibEntry])] = [:]
+
+    func entries(at url: URL, sizeLimit: Int? = nil) -> [BibEntry] {
+        guard let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey]),
+              let modified = values.contentModificationDate, let size = values.fileSize else { return [] }
+        if let sizeLimit, size >= sizeLimit { return [] }
+        lock.lock()
+        let known = parsed[url.path]
+        lock.unlock()
+        if let known, known.modified == modified, known.size == size { return known.entries }
+        guard let data = try? Data(contentsOf: url) else { return [] }
+        let entries = BibIndex.entries(in: TextEncodings.decode(data).text)
+        lock.lock()
+        if parsed.count > 64 { parsed.removeAll() }
+        parsed[url.path] = (modified, size, entries)
+        lock.unlock()
+        return entries
     }
 }
 

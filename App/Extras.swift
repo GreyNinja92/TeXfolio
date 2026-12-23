@@ -102,6 +102,11 @@ struct IssuePopover: View {
                 Button("Explain", systemImage: "sparkles", action: explain)
                     .help("Uses Apple Intelligence on this Mac. Nothing is sent anywhere.")
             }
+            Button("Fix with Claude", systemImage: "wrench.and.screwdriver") {
+                dismiss()
+                workspace.assistant.ask("Fix this problem on line \(line) of \(workspace.displayName): \(messages.joined(separator: " / ")). Then typeset to confirm it is gone.")
+            }
+            .help("Claude reads the lines around the problem, edits the document and typesets to check")
             if let failure { Text(failure).font(.caption).foregroundStyle(.secondary) }
         }
         .padding(14)
@@ -238,6 +243,8 @@ struct SecondaryEditor: NSViewRepresentable {
         lm.addTextContainer(tc)
         let tv = SourceTextView(frame: NSRect(x: 0, y: 0, width: 400, height: 200), textContainer: tc)
         tv.workspace = workspace
+        // One line index for both views of the text; the main editor keeps it current.
+        if let main = workspace.textView { tv.lineIndex = main.lineIndex }
         tv.isRichText = false
         tv.allowsUndo = true
         tv.usesFindBar = true
