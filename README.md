@@ -29,8 +29,7 @@ Desktop and Claude Code reach into TeXfolio through its MCP server.
 
 > **Status:** early (0.1). It typesets real documents, but it is new: keep
 > backups, and see [docs/TeXShop-parity.md](docs/TeXShop-parity.md) for what is
-> and isn't here yet. There are no prebuilt releases; build it from source as
-> below.
+> and isn't here yet.
 
 ## Highlights
 
@@ -105,12 +104,28 @@ Desktop and Claude Code reach into TeXfolio through its MCP server.
 
 ## Requirements
 
-- macOS 27 or later
+- macOS 27 or later, on a Mac with Apple silicon
 - A TeX distribution such as [MacTeX](https://tug.org/mactex/). TeXfolio looks
   in `/Library/TeX/texbin`; change that in Settings ▸ Typesetting.
 - To build: Xcode 27 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 - Optional, for Claude: [Claude Code](https://claude.com/claude-code) signed in
   on this Mac, or an API key from the [Claude Console](https://platform.claude.com)
+
+## Installing
+
+1. Download `TeXfolio-<version>.zip` from the
+   [latest release](https://github.com/GreyNinja92/TeXfolio/releases/latest),
+   open it, and move TeXfolio to your Applications folder.
+2. Open TeXfolio. macOS blocks it the first time, because it isn't notarized by
+   Apple.
+3. Go to System Settings ▸ Privacy & Security, scroll down, and click
+   **Open Anyway**.
+
+You only need to do this once per download. If you'd rather not, build it
+yourself. To update, download the new version and replace the old one; your
+settings, macros and shortcuts are kept. Put TeXfolio in Applications before
+you connect it to Claude Desktop or Claude Code: they start it from wherever it
+was when you connected them.
 
 ## Building
 
@@ -129,8 +144,8 @@ xcodebuild -project TeXfolio.xcodeproj -scheme TeXfolio -configuration Debug -de
 open -a "$PWD/build/Build/Products/Debug/TeXfolio.app" Examples/paper.tex
 ```
 
-Builds are signed to run locally only. To run TeXfolio on other Macs, sign it
-with your own Developer ID in Xcode.
+Builds are signed ad hoc, with no Apple developer account, so a build copied to
+another Mac may need allowing once, like the downloaded release.
 
 ## Using TeXfolio
 
@@ -261,6 +276,8 @@ $APP --benchmark               # per-keystroke timings on a 1.7 MB document
 | `App` | The SwiftUI app: document, editor, minimap, suggestions, preview, palette, settings, the assistant (`Assistant*.swift`, `EditorTools.swift`) and the MCP server (`MCPServer.swift`) |
 | `Tests/TeXCoreTests` | Unit tests for the core |
 | `Tools/make-icon.swift` | Draws the app icon |
+| `Tools/release-notes.sh` | Writes a version's release notes from `CHANGELOG.md` |
+| `.github/workflows` | CI on every push and pull request, and the release built when a version tag is pushed |
 | `Examples` | A sample document and bibliography |
 | `docs` | The TeXShop parity list and the screenshots |
 
@@ -284,7 +301,9 @@ swift Tools/make-icon.swift App/Assets.xcassets/AppIcon.appiconset
 - **Live checks run TeX in draft mode** only for pdfLaTeX, XeLaTeX and LuaLaTeX
   documents that are their own main file. Other documents get the checks that
   read the source.
-- **No software update.** Builds aren't notarized or published yet.
+- **No software update, and releases aren't notarized.** TeXfolio doesn't tell
+  you about new versions; watch the repository's releases. macOS asks you to
+  allow each download once.
 
 ## License
 

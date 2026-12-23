@@ -59,6 +59,25 @@ short LaTeX string; see `Tests/TeXCoreTests` for examples. Typing behaviour
 (bracket pairing, environment closing, suggestions) is checked in
 `App/SelfTest.swift`.
 
+## Releasing
+
+Pushing a version tag tests and builds the app and publishes it on GitHub
+([`release.yml`](.github/workflows/release.yml)):
+
+1. In `project.yml`, set `MARKETING_VERSION` and raise `CURRENT_PROJECT_VERSION`.
+2. Add a `## 0.2.0` section to `CHANGELOG.md`. It becomes the release notes;
+   preview them with `Tools/release-notes.sh 0.2.0`.
+3. Commit and push to `main`, then tag that commit:
+
+   ```bash
+   git tag -a v0.2.0 -m "TeXfolio 0.2.0"
+   git push origin v0.2.0
+   ```
+
+The workflow stops before building if the tag, `project.yml` and the changelog
+don't agree. The release is a `.zip` of the app, signed ad hoc and not
+notarized, with its SHA-256.
+
 ## Pull requests
 
 Keep them focused on one change, describe how you tested it, and note anything

@@ -1,0 +1,74 @@
+name: Release
+
+# Pushing a tag such as v0.1.0 builds TeXfolio and publishes it as a GitHub release.
+# The notes come from that version's section of CHANGELOG.md. See CONTRIBUTING.md.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish
+    # TeXfolio needs the macOS 27 SDK, which the macos-26 runners don't have.
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      # Before the slow steps, so a forgotten version bump or changelog entry fails at once.
+      - name: Check the version and changelog
+        run: |
+          VERSION=${GITHUB_REF_NAME#v}
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          FOUND=$(sed -nE 's/^ *MARKETING_VERSION: *"?([^"]*)"?.*/\1/p' project.yml | sort -u)
+          if [ "$FOUND" != "$VERSION" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME but project.yml has version $(echo $FOUND)."
+            exit 1
+          fi
+          Tools/release-notes.sh "$VERSION" > /dev/null
+
+      - name: Select Xcode 27.3
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.3.app
+          xcodebuild -version
+
+      - name: Test the TeXCore package
+        run: swift test
+
+      - name: Build the app
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          # Without the setting, Xcode adds get-task-allow, which lets debuggers attach to the app.
+          xcodebuild -project TeXfolio.xcodeproj -scheme TeXfolio -configuration Release \
+            -derivedDataPath build CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO build
+
+      - name: Package it
+        run: |
+          APP=build/Build/Products/Release/TeXfolio.app
+          BUILT=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Contents/Info.plist")
+          if [ "$BUILT" != "$VERSION" ]; then
+            echo "::error::The built app is version $BUILT, not $VERSION."
+            exit 1
+          fi
+          codesign --verify --deep --strict "$APP"
+          if codesign -d --entitlements - "$APP" 2>/dev/null | grep -q get-task-allow; then
+            echo "::error::The app is signed with get-task-allow, which a release must not have."
+            exit 1
+          fi
+          ditto -c -k --keepParent "$APP" "TeXfolio-$VERSION.zip"
+          # What people download is the archive, so check the app that comes out of it.
+          ditto -x -k "TeXfolio-$VERSION.zip" build/unpacked
+          codesign --verify --deep --strict build/unpacked/TeXfolio.app
+          shasum -a 256 "TeXfolio-$VERSION.zip" | tee "TeXfolio-$VERSION.zip.sha256"
+          Tools/release-notes.sh "$VERSION" "TeXfolio-$VERSION.zip" > release-notes.md
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "TeXfolio-$VERSION.zip" "TeXfolio-$VERSION.zip.sha256" \
+            --verify-tag --title "TeXfolio $VERSION" --notes-file release-notes.md

@@ -15,3 +15,7 @@ Examples/*.out
 Examples/*.synctex.gz
 Examples/*.pdf
 build-bench/
+# Made by the release workflow
+TeXfolio-*.zip
+TeXfolio-*.zip.sha256
+release-notes.md

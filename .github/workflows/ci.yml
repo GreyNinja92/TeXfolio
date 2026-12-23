@@ -5,11 +5,15 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     name: Build and test
-    # TeXfolio targets macOS 27 and needs the macOS 27 SDK (Xcode 27 or later).
-    runs-on: macos-26
+    # TeXfolio needs the macOS 27 SDK (Xcode 27), which the macos-26 runners don't have.
+    runs-on: xcode-27
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
 
@@ -26,6 +30,7 @@ jobs:
             exit 1
           fi
 
+      # None of these tests typeset, so the runner needs no TeX.
       - name: Test the TeXCore package
         run: swift test
 
@@ -38,3 +43,9 @@ jobs:
         run: |
           xcodebuild -project TeXfolio.xcodeproj -scheme TeXfolio -configuration Debug \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+
+      # The release notes come from the changelog, so catch a version with no entry here.
+      - name: Check the release notes
+        run: |
+          VERSION=$(sed -nE 's/^ *MARKETING_VERSION: *"?([^"]*)"?.*/\1/p' project.yml | sort -u)
+          Tools/release-notes.sh "$VERSION" > /dev/null
