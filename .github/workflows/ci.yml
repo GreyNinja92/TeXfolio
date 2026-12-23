@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Build and test
+    # TeXfolio targets macOS 27 and needs the macOS 27 SDK (Xcode 27 or later).
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Select Xcode 27
+        run: |
+          # Use the newest Xcode on the runner; TeXfolio needs Xcode 27 or later.
+          XCODE=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$XCODE" ]; then sudo xcode-select -s "$XCODE"; fi
+          xcodebuild -version
+          swift --version
+          MAJOR=$(xcodebuild -version | head -1 | sed -E 's/Xcode ([0-9]+).*/\1/')
+          if [ "$MAJOR" -lt 27 ]; then
+            echo "::error::This runner's newest Xcode is $MAJOR; TeXfolio needs Xcode 27 (macOS 27 SDK)."
+            exit 1
+          fi
+
+      - name: Test the TeXCore package
+        run: swift test
+
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build the app
+        run: |
+          xcodebuild -project TeXfolio.xcodeproj -scheme TeXfolio -configuration Debug \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build

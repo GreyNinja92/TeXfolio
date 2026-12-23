@@ -7,9 +7,8 @@ feature is here in a different form.
 
 Day-to-day writing and typesetting is covered: editing, engines, directives,
 errors, the preview, SyncTeX, macros, completion, templates. What's missing is
-mostly at the edges: separate source and preview windows, a split editor,
-AppleScript macros that drive TeXShop itself, XML/PreTeXt support, software
-updates, and some preview tools.
+mostly at the edges: AppleScript macros that drive TeXShop itself, XML/PreTeXt
+support, software updates, and some preview tools.
 
 ## Typesetting
 
@@ -107,4 +106,6 @@ updates, and some preview tools.
 | Find across a project | ✅ (new) with replace |
 | Root file without a directive | ✅ (new) worked out from the files that input it |
 | Shortcuts actions | ✅ (new) typeset a file, count words |
+| Claude assistant | ✅ (new) a conversation that reads, edits and typesets the document; ⌘I asks in place |
+| MCP server | ✅ (new) Claude Desktop, Claude Code and other MCP clients can work in open documents |
 | Hidden preferences via `defaults write` | Most have a visible setting instead |
