@@ -215,6 +215,10 @@ struct CommandPalette: View {
         action("New from Template…", "doc.badge.plus", keywords: "welcome stationery") { openWindow(id: WindowID.templates) }
         action("Settings…", "gearshape", keywords: "preferences") { openSettings() }
         action("TeXfolio Help", "questionmark.circle", keywords: "manual guide shortcuts") { openWindow(id: HelpContent.windowID) }
+        action("Check for Updates…", "arrow.down.circle", keywords: "version new release") {
+            openWindow(id: Updater.windowID)
+            Task { await Updater.shared.check() }
+        }
         action("Show Source Only", "text.alignleft", keywords: "layout") { ws.layout = .editor }
         action("Show Source and Preview", "rectangle.split.2x1", keywords: "layout split") { ws.layout = .split }
         action("Show Preview Only", "doc.richtext", keywords: "layout pdf") { ws.layout = .preview }

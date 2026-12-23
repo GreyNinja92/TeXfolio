@@ -164,6 +164,15 @@ enum HelpContent {
                 "The Shortcuts app has two TeXfolio actions: **Typeset LaTeX File**, which returns the PDF, and **Count Words in LaTeX File**. Neither opens a window.",
             ]),
         ]),
+        HelpTopic(title: "Updates", systemImage: "arrow.down.circle", summary: "Finding out about new versions, and installing them.", sections: [
+            .init(heading: "Checking", body: [
+                "TeXfolio asks GitHub once a day whether there is a new version, and shows a small notice at the bottom of the window if there is. **TeXfolio ▸ Check for Updates…** checks at once.",
+                "Nothing about you or your documents is sent. To stop the daily check, switch off **Check once a day** in the same window.",
+            ]),
+            .init(heading: "Installing", body: [
+                "**Download** opens the new version in your browser. Unzip it, quit TeXfolio, and replace it in Applications. Your settings, macros and shortcuts are kept.",
+            ]),
+        ]),
         HelpTopic(title: "Coming from TeXShop", systemImage: "arrow.triangle.2.circlepath", summary: "What carries over, and where familiar things went.", sections: [
             .init(heading: "What is read from TeXShop", body: [
                 "If you have a `~/Library/TeXShop` folder, TeXfolio uses its engines, templates, stationery, themes, command-completion file and key bindings. It never changes that folder. To bring over the Macros menu, use **Import TeXShop’s Macros** in the Macro Editor.",

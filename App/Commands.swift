@@ -32,6 +32,12 @@ struct AppCommands: Commands {
         let _ = { AppLibrary.shared.openWindow = openWindow }()
         let _ = shortcutsVersion
         // App menu
+        CommandGroup(after: .appInfo) {
+            Button("Check for Updates…") {
+                openWindow(id: Updater.windowID)
+                Task { await Updater.shared.check() }
+            }
+        }
         CommandGroup(after: .appSettings) {
             Button("Open TeXfolio Folder") { NSWorkspace.shared.open(AppLibrary.supportFolder) }
             if AppLibrary.shared.hasTeXShopFolder {

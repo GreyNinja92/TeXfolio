@@ -65,6 +65,11 @@ nonisolated enum Prefs {
     // Window
     static let layout = "window.layout"
 
+    // Updates
+    static let checkForUpdates = "updates.checkDaily"
+    static let lastUpdateCheck = "updates.lastCheck"
+    static let skippedUpdate = "updates.skippedVersion"
+
     static var defaults: UserDefaults { .standard }
 
     static func registerDefaults() {
@@ -82,6 +87,7 @@ nonisolated enum Prefs {
             layout: "split",
             assistantBackend: "claudeCode", assistantModel: "", assistantEffort: "medium", assistantWebSearch: false,
             assistantUserServers: false, claudeCodePath: "", mcpServer: false,
+            checkForUpdates: true,
         ])
     }
 

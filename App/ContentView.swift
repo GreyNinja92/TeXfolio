@@ -66,6 +66,15 @@ struct ContentView: View {
             }
         }
         .animation(.snappy(duration: 0.2), value: workspace.assistant.isOpen)
+        .overlay(alignment: .bottomLeading) {
+            if let release = Updater.shared.notice {
+                UpdateNotice(release: release)
+                    .padding(.leading, 16)
+                    .padding(.bottom, 36)
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
+        }
+        .animation(.snappy(duration: 0.25), value: Updater.shared.notice)
         .sheet(item: $workspace.sheet) { sheet in
             switch sheet {
             case .matrix: MatrixSheet(workspace: workspace)

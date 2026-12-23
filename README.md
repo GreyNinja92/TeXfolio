@@ -122,10 +122,17 @@ Desktop and Claude Code reach into TeXfolio through its MCP server.
    **Open Anyway**.
 
 You only need to do this once per download. If you'd rather not, build it
-yourself. To update, download the new version and replace the old one; your
-settings, macros and shortcuts are kept. Put TeXfolio in Applications before
+yourself. Put TeXfolio in Applications before
 you connect it to Claude Desktop or Claude Code: they start it from wherever it
 was when you connected them.
+
+### Updating
+
+TeXfolio asks GitHub once a day whether there is a new version, and shows a small
+notice in the window if there is. Nothing about you or your documents is sent.
+**TeXfolio ▸ Check for Updates…** checks at once, and has the switch that turns
+the daily check off. Updates aren't installed for you: download the new version
+and replace the old one. Your settings, macros and shortcuts are kept.
 
 ## Building
 

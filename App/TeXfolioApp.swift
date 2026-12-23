@@ -50,6 +50,17 @@ struct TeXfolioApp: App {
         .defaultSize(width: 920, height: 640)
         .restorationBehavior(.disabled)
 
+        Window("Software Update", id: Updater.windowID) {
+            UpdateView()
+                .toolbar(removing: .title)
+                .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+                .containerBackground(.background, for: .window)
+        }
+        .windowStyle(.hiddenTitleBar)
+        .windowResizability(.contentSize)
+        .defaultPosition(.center)
+        .restorationBehavior(.disabled)
+
         Window("Macro Editor", id: WindowID.macroEditor) {
             MacroEditor()
         }
@@ -70,6 +81,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // With nothing to reopen, greet with recent documents and templates instead of an
         // Open panel or a blank page.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.showWelcomeIfIdle() }
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        Updater.shared.checkIfDue()
     }
 
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool { false }

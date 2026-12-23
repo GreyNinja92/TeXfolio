@@ -559,3 +559,46 @@ import Testing
         #expect(stream.events(from: #"{"type":"result","subtype":"error_during_execution","is_error":true,"result":"Not logged in"}"#) == [.failed("Not logged in")])
     }
 }
+
+@Suite struct UpdateTests {
+    private func release(tag: String = "v0.2.0", page: String = "https://github.com/GreyNinja92/TeXfolio/releases/tag/v0.2.0",
+                         download: String = "https://github.com/GreyNinja92/TeXfolio/releases/download/v0.2.0/TeXfolio-0.2.0.zip") -> ReleaseInfo? {
+        let answer: [String: Any] = [
+            "tag_name": tag, "html_url": page, "published_at": "2027-01-15T09:30:00Z",
+            "body": "- **Faster:** typing\r\n- Fixes\r\n\r\n## Install\r\n\r\n1. Download",
+            "assets": [["name": "TeXfolio-0.2.0.zip.sha256", "browser_download_url": download + ".sha256"], ["name": "TeXfolio-0.2.0.zip", "browser_download_url": download]],
+        ]
+        return ReleaseInfo(json: try! JSONSerialization.data(withJSONObject: answer), repository: "GreyNinja92/TeXfolio")
+    }
+
+    @Test func readsARelease() throws {
+        let found = try #require(release())
+        #expect(found.version == "0.2.0")
+        #expect(found.download?.lastPathComponent == "TeXfolio-0.2.0.zip")
+        #expect(found.notes == "- **Faster:** typing\n- Fixes")
+        #expect(found.published == Date(timeIntervalSince1970: 1_800_005_400))
+    }
+
+    @Test func opensOnlyItsOwnReleases() {
+        #expect(release(page: "https://example.org/TeXfolio") == nil)
+        #expect(release(page: "https://github.com/GreyNinja92/TeXfolio-fake/releases/tag/v0.2.0") == nil)
+        #expect(release(download: "https://example.org/TeXfolio.zip")?.download == nil)
+        #expect(release(tag: "nightly") == nil)
+        #expect(ReleaseInfo(json: Data("<html>".utf8), repository: "GreyNinja92/TeXfolio") == nil)
+    }
+
+    @Test func comparesVersionsByNumber() {
+        #expect(release(tag: "v0.10.0")?.isNewer(than: "0.9.1") == true)
+        #expect(release(tag: "1.0")?.isNewer(than: "1.0.0") == false)
+        #expect(release(tag: "v0.1.0")?.isNewer(than: "0.2") == false)
+        #expect(release(tag: "v0.2.1")?.isNewer(than: "0.2") == true)
+    }
+
+    @Test func checksOnceADay() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(ReleaseInfo.isCheckDue(last: nil, now: now))
+        #expect(!ReleaseInfo.isCheckDue(last: now - 3600, now: now))
+        #expect(ReleaseInfo.isCheckDue(last: now - 90_000, now: now))
+        #expect(ReleaseInfo.isCheckDue(last: now + 3600, now: now))
+    }
+}

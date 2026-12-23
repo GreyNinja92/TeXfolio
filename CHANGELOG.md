@@ -25,4 +25,5 @@ The first version: a LaTeX editor for macOS 27 in the spirit of TeXShop.
   open documents, with set-up from Settings ▸ Assistant.
 - **Also:** export (PDF, project archive, flattened source, text, images),
   templates and a welcome window, a macro editor, a symbol picker and table
-  builder, editable keyboard shortcuts, built-in Help, and Shortcuts actions.
+  builder, editable keyboard shortcuts, built-in Help, Shortcuts actions, and a
+  daily check for new versions.
