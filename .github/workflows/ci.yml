@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Lets you start a run by hand from the Actions tab, for when no runner picked one up.
+  workflow_dispatch:
 
 permissions:
   contents: read
