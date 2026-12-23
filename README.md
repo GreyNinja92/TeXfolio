@@ -16,7 +16,7 @@ minimap in place of a sidebar, suggestions as you type, and a command palette
 where there used to be a dozen panels.
 
 <p align="center">
-  <img src="docs/screenshot.jpg" width="900" alt="TeXfolio with a LaTeX source on the left, a floating minimap showing its sections, and the typeset PDF on the right">
+  <img src="docs/screenshot.png" width="900" alt="TeXfolio with a LaTeX source on the left, a floating minimap showing its sections, and the typeset PDF on the right">
 </p>
 
 It also works with Claude in both directions. Ask Claude about your document
@@ -24,7 +24,7 @@ from inside the editor and it reads, edits and typesets for you; or let Claude
 Desktop and Claude Code reach into TeXfolio through its MCP server.
 
 <p align="center">
-  <img src="docs/screenshot-claude.jpg" width="900" alt="The Claude panel in TeXfolio after a request to add an equation: the steps Claude took, the new equation in the source, and the typeset result">
+  <img src="docs/screenshot-claude.png" width="900" alt="The Claude panel in TeXfolio after a request to add an equation: the steps Claude took, the new equation in the source, and the typeset result">
 </p>
 
 > **Status:** early (0.1). It typesets real documents, but it is new: keep
