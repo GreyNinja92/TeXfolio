@@ -9,6 +9,10 @@
   <a href="https://github.com/TeXShop/TeXShop">TeXShop</a>.
 </p>
 
+<p align="center">
+  Part of <a href="https://texsuite.amplify.app">TeXsuite</a>, which sets up LaTeX on your Mac together with BibStudio and TeXset.
+</p>
+
 TeXfolio keeps TeXShop's way of working: one window, source beside PDF, ⌘T to
 typeset, `% !TEX` directives, engines as shell scripts. It rebuilds the
 interface for macOS 27, with Liquid Glass controls that float over your work, a
