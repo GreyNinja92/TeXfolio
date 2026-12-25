@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  Part of <a href="https://texsuite.amplify.app">TeXquoin</a>, which sets up LaTeX on your Mac together with TeXibid and TeXsurd.
+  Part of <a href="https://texquoin.amplify.app">TeXquoin</a>, which sets up LaTeX on your Mac together with TeXibid and TeXsurd.
 </p>
 
 TeXgalley keeps TeXShop's way of working: one window, source beside PDF, ⌘T to
