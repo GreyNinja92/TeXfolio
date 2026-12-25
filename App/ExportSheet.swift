@@ -248,7 +248,7 @@ struct ExportSheet: View {
 
     private func writeArchive(to destination: URL, root: URL) throws {
         let fm = FileManager.default
-        let staging = fm.temporaryDirectory.appendingPathComponent("texfolio-export-\(UUID().uuidString)")
+        let staging = fm.temporaryDirectory.appendingPathComponent("texgalley-export-\(UUID().uuidString)")
         let folder = staging.appendingPathComponent(jobName)
         defer { try? fm.removeItem(at: staging) }
         // The open document may have unsaved edits; the archive gets what's on screen.

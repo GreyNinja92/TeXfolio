@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest something TeXfolio should do
+about: Suggest something TeXgalley should do
 labels: enhancement
 ---
 

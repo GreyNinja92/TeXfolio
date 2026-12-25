@@ -6,10 +6,10 @@ import TeXCore
 /// folder. Only this user can open it, there is no network port, and nothing to authenticate.
 nonisolated enum MCPSocket {
     static var path: String {
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("TeXfolio")
+        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("TeXgalley")
         let preferred = support.appendingPathComponent("mcp.sock").path
         // A socket path has to fit in about a hundred bytes.
-        return preferred.utf8.count < 100 ? preferred : "/tmp/texfolio-\(getuid())/mcp.sock"
+        return preferred.utf8.count < 100 ? preferred : "/tmp/texgalley-\(getuid())/mcp.sock"
     }
 
     static func address(_ path: String) -> sockaddr_un {
@@ -77,7 +77,7 @@ nonisolated enum MCPSocket {
 /// One client: Claude Desktop, Claude Code, or this app's own assistant.
 nonisolated final class MCPConnection: @unchecked Sendable {
     let fd: Int32
-    private let writer = DispatchQueue(label: "dev.texfolio.mcp.write")
+    private let writer = DispatchQueue(label: "dev.texgalley.mcp.write")
     private let lock = NSLock()
     private var targetPath: String?
     private var closed = false
@@ -144,7 +144,7 @@ final class MCPServer {
         // A socket left by a crash is removed; one that still answers belongs to another copy of the app.
         if let other = MCPSocket.connect() {
             close(other)
-            failure = "Another copy of TeXfolio is already serving Claude."
+            failure = "Another copy of TeXgalley is already serving Claude."
             return
         }
         unlink(path)
@@ -194,7 +194,7 @@ final class MCPServer {
 
     private nonisolated static func serve(_ connection: MCPConnection) {
         let core = MCPServerCore(
-            info: .init(name: "texfolio", title: "TeXfolio", version: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0",
+            info: .init(name: "texgalley", title: "TeXgalley", version: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0",
                         instructions: EditorTools.instructions),
             prompts: EditorTools.prompts,
             tools: { EditorTools.specs },
@@ -204,7 +204,7 @@ final class MCPServer {
         DispatchQueue.main.async { MainActor.assumeIsolated { shared.opened(connection) } }
         MCPSocket.readLines(from: connection.fd) { line in
             // The assistant panel's own clients say which window they belong to before anything else.
-            if let hello = JSONValue.parse(line), hello["texfolio"]?.stringValue == "hello" {
+            if let hello = JSONValue.parse(line), hello["texgalley"]?.stringValue == "hello" {
                 connection.document = hello["document"]?.stringValue
                 return
             }
@@ -239,7 +239,7 @@ final class MCPServer {
     private func documentResources() -> [MCPServerCore.Resource] {
         AppLibrary.shared.allWorkspaces.compactMap { workspace in
             guard let url = workspace.fileURL else { return nil }
-            return .init(uri: url.absoluteString, name: workspace.displayName, description: "Open in TeXfolio, including unsaved changes.",
+            return .init(uri: url.absoluteString, name: workspace.displayName, description: "Open in TeXgalley, including unsaved changes.",
                          mimeType: url.pathExtension.lowercased() == "bib" ? "text/x-bibtex" : "text/x-tex")
         }
     }
@@ -250,7 +250,7 @@ final class MCPServer {
     }
 }
 
-/// `TeXfolio --mcp`: the program MCP clients launch. It speaks the protocol on standard
+/// `TeXgalley --mcp`: the program MCP clients launch. It speaks the protocol on standard
 /// input and output and passes every line to and from the running app, starting the app
 /// first if it has to. It never shows a window or a Dock icon.
 nonisolated enum MCPBridge {
@@ -265,8 +265,8 @@ nonisolated enum MCPBridge {
             }
         }
         guard let fd else { refuseEverything() }
-        if let document = ProcessInfo.processInfo.environment["TEXFOLIO_DOCUMENT"], !document.isEmpty {
-            _ = MCPSocket.write(Data((JSONValue.object(["texfolio": "hello", "document": .string(document)]).serialized() + "\n").utf8), to: fd)
+        if let document = ProcessInfo.processInfo.environment["TEXGALLEY_DOCUMENT"], !document.isEmpty {
+            _ = MCPSocket.write(Data((JSONValue.object(["texgalley": "hello", "document": .string(document)]).serialized() + "\n").utf8), to: fd)
         }
         // App → client.
         Thread.detachNewThread {
@@ -286,12 +286,12 @@ nonisolated enum MCPBridge {
     }
 
     private static func launchApp() {
-        // This program lives at TeXfolio.app/Contents/MacOS/TeXfolio.
+        // This program lives at TeXgalley.app/Contents/MacOS/TeXgalley.
         let bundle = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let open = Process()
         open.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-        open.arguments = bundle.pathExtension == "app" ? ["-g", "-a", bundle.path] : ["-g", "-b", "dev.texfolio.TeXfolio"]
+        open.arguments = bundle.pathExtension == "app" ? ["-g", "-a", bundle.path] : ["-g", "-b", "dev.texgalley.TeXgalley"]
         open.standardOutput = FileHandle.nullDevice
         open.standardError = FileHandle.nullDevice
         try? open.run()
@@ -299,7 +299,7 @@ nonisolated enum MCPBridge {
 
     /// With no app to talk to, every request gets an answer that says why.
     private static func refuseEverything() -> Never {
-        let message = "TeXfolio isn’t running, or “Let Claude apps work in TeXfolio” is turned off in TeXfolio ▸ Settings ▸ Assistant."
+        let message = "TeXgalley isn’t running, or “Let Claude apps work in TeXgalley” is turned off in TeXgalley ▸ Settings ▸ Assistant."
         MCPSocket.readLines(from: STDIN_FILENO) { line in
             guard let request = JSONValue.parse(line), let id = request["id"], !id.isNull, request["method"] != nil else { return }
             _ = MCPSocket.write(Data((MCPServerCore.error(id: id, code: -32603, message: message) + "\n").utf8), to: STDOUT_FILENO)

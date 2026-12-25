@@ -82,7 +82,7 @@ final class Assistant {
     static let claudeCodeModels: [(id: String, name: String)] = [("fable", "Fable"), ("opus", "Opus"), ("sonnet", "Sonnet"), ("haiku", "Haiku")]
 
     static let systemPrompt = """
-        You are Claude, working inside TeXfolio, a LaTeX editor for macOS, as the user's writing and typesetting assistant. You can see and change the user's documents only through the texfolio tools; you cannot see the screen.
+        You are Claude, working inside TeXgalley, a LaTeX editor for macOS, as the user's writing and typesetting assistant. You can see and change the user's documents only through the texgalley tools; you cannot see the screen.
 
         How to work:
         - Each message from the user begins with an <editor_context> block that says which document is in front, where the cursor is, and what is selected. Take “this”, “here” and “the selection” to mean that.
@@ -223,7 +223,7 @@ final class Assistant {
                          "--mcp-config", ClaudeIntegration.mcpConfiguration(document: workspace.fileURL?.path).serialized(),
                          // Claude Code's own tools (shell, file editing) stay off: it works through the editor.
                          "--tools", web ? "WebSearch,WebFetch" : "",
-                         "--allowedTools", web ? "mcp__texfolio,WebSearch,WebFetch" : "mcp__texfolio",
+                         "--allowedTools", web ? "mcp__texgalley,WebSearch,WebFetch" : "mcp__texgalley",
                          "--system-prompt", Self.systemPrompt, "--effort", Self.effort]
         if !Prefs.defaults.bool(forKey: Prefs.assistantUserServers) { arguments.append("--strict-mcp-config") }
         if !Self.model.isEmpty { arguments += ["--model", Self.model] }
@@ -407,7 +407,7 @@ final class Assistant {
 
 /// The API key, kept in the login keychain and nowhere else.
 enum Keychain {
-    private static let service = "dev.texfolio.TeXfolio.claude-api-key"
+    private static let service = "dev.texgalley.TeXgalley.claude-api-key"
 
     static var apiKey: String? {
         get {
@@ -435,7 +435,7 @@ enum Keychain {
     }
 }
 
-/// Finding Claude Code, and letting the Claude apps find TeXfolio.
+/// Finding Claude Code, and letting the Claude apps find TeXgalley.
 enum ClaudeIntegration {
     /// The program MCP clients launch: this app's own executable, as a bridge.
     static var bridgePath: String { Bundle.main.executablePath ?? CommandLine.arguments[0] }
@@ -452,8 +452,8 @@ enum ClaudeIntegration {
     /// What an MCP client needs to start the bridge.
     static func mcpConfiguration(document: String? = nil) -> JSONValue {
         var server: [String: JSONValue] = ["command": .string(bridgePath), "args": ["--mcp"]]
-        if let document { server["env"] = ["TEXFOLIO_DOCUMENT": .string(document)] }
-        return ["mcpServers": ["texfolio": .object(server)]]
+        if let document { server["env"] = ["TEXGALLEY_DOCUMENT": .string(document)] }
+        return ["mcpServers": ["texgalley": .object(server)]]
     }
 
     /// Remote MCP servers the API should connect Claude to: name and URL pairs.
@@ -497,20 +497,21 @@ enum ClaudeIntegration {
         return (process.terminationStatus, await errorText.value)
     }
 
-    /// Registers TeXfolio with Claude Code for every project of this user.
+    /// Registers TeXgalley with Claude Code for every project of this user.
     static func addToClaudeCode() async -> (ok: Bool, message: String) {
         guard let claude = claudeCodeURL else { return (false, "Claude Code wasn’t found on this Mac.") }
-        _ = try? await run(claude, ["mcp", "remove", "--scope", "user", "texfolio"])
-        guard let result = try? await run(claude, ["mcp", "add", "--scope", "user", "texfolio", "--", bridgePath, "--mcp"]) else {
+        // It was called texfolio until 0.2.
+        for name in ["texgalley", "texfolio"] { _ = try? await run(claude, ["mcp", "remove", "--scope", "user", name]) }
+        guard let result = try? await run(claude, ["mcp", "add", "--scope", "user", "texgalley", "--", bridgePath, "--mcp"]) else {
             return (false, "Claude Code couldn’t be started.")
         }
-        return result.code == 0 ? (true, "Added. New Claude Code sessions can use TeXfolio’s tools.") : (false, result.errors.trimmingCharacters(in: .whitespacesAndNewlines))
+        return result.code == 0 ? (true, "Added. New Claude Code sessions can use TeXgalley’s tools.") : (false, result.errors.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     /// Builds the Claude Desktop extension: a bundle that tells Claude how to start the bridge.
     static func makeExtension() throws -> URL {
         let fm = FileManager.default
-        let work = fm.temporaryDirectory.appendingPathComponent("texfolio-extension-\(UUID().uuidString)")
+        let work = fm.temporaryDirectory.appendingPathComponent("texgalley-extension-\(UUID().uuidString)")
         let server = work.appendingPathComponent("server")
         try fm.createDirectory(at: server, withIntermediateDirectories: true)
 
@@ -519,24 +520,24 @@ enum ClaudeIntegration {
             #!/bin/sh
             APP="\(bridgePath)"
             if [ ! -x "$APP" ]; then
-              FOUND=$(mdfind "kMDItemCFBundleIdentifier == 'dev.texfolio.TeXfolio'" | head -n 1)
-              APP="$FOUND/Contents/MacOS/TeXfolio"
+              FOUND=$(mdfind "kMDItemCFBundleIdentifier == 'dev.texgalley.TeXgalley'" | head -n 1)
+              APP="$FOUND/Contents/MacOS/TeXgalley"
             fi
             exec "$APP" --mcp
 
             """
-        let script = server.appendingPathComponent("texfolio-mcp")
+        let script = server.appendingPathComponent("texgalley-mcp")
         try Data(launcher.utf8).write(to: script)
         try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: script.path)
 
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
         var manifest: [String: JSONValue] = [
-            "manifest_version": "0.3", "name": "texfolio", "display_name": "TeXfolio", "version": .string(version),
-            "description": "Read, edit and typeset the LaTeX documents open in TeXfolio.",
-            "long_description": "Lets Claude work in TeXfolio, the LaTeX editor on this Mac: read the documents you have open (with unsaved changes), see errors and warnings, search the project, make edits you can undo, and typeset to check the result. Claude can only reach open documents and files in their project folder.",
-            "author": ["name": "TeXfolio"],
-            "server": ["type": "binary", "entry_point": "server/texfolio-mcp",
-                       "mcp_config": ["command": "${__dirname}/server/texfolio-mcp", "args": [], "env": [:]]],
+            "manifest_version": "0.3", "name": "texgalley", "display_name": "TeXgalley", "version": .string(version),
+            "description": "Read, edit and typeset the LaTeX documents open in TeXgalley.",
+            "long_description": "Lets Claude work in TeXgalley, the LaTeX editor on this Mac: read the documents you have open (with unsaved changes), see errors and warnings, search the project, make edits you can undo, and typeset to check the result. Claude can only reach open documents and files in their project folder.",
+            "author": ["name": "TeXgalley"],
+            "server": ["type": "binary", "entry_point": "server/texgalley-mcp",
+                       "mcp_config": ["command": "${__dirname}/server/texgalley-mcp", "args": [], "env": [:]]],
             "tools": .array(EditorTools.specs.map { ["name": .string($0.name), "description": .string($0.title)] }),
             "prompts": .array(EditorTools.prompts.map { ["name": .string($0.name), "description": .string($0.description), "text": .string($0.text)] }),
             "keywords": ["latex", "tex", "writing", "typesetting"],
@@ -549,7 +550,7 @@ enum ClaudeIntegration {
         }
         try Data(JSONValue.object(manifest).serialized(pretty: true).utf8).write(to: work.appendingPathComponent("manifest.json"))
 
-        let bundle = fm.temporaryDirectory.appendingPathComponent("TeXfolio.mcpb")
+        let bundle = fm.temporaryDirectory.appendingPathComponent("TeXgalley.mcpb")
         try? fm.removeItem(at: bundle)
         let zip = Process()
         zip.executableURL = URL(fileURLWithPath: "/usr/bin/zip")

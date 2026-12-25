@@ -447,7 +447,7 @@ struct TemplateChooser: View {
     private var recentsColumn: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("TeXfolio").font(.title2.weight(.semibold))
+                Text("TeXgalley").font(.title2.weight(.semibold))
                 Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -750,7 +750,7 @@ struct MacroDetail: View {
         switch node.action {
         case .insert: "#SEL# is replaced by the selected text and #INS# marks where the cursor ends up."
         case .appleScript: node.targetsTeXShop
-            ? "This AppleScript controls TeXShop, so it can’t run in TeXfolio."
+            ? "This AppleScript controls TeXShop, so it can’t run in TeXgalley."
             : "Runs as AppleScript. #FILEPATH#, #PDFPATH# and #NAMEPATH# are replaced with the document’s paths."
         case .shellScript: "Runs as a shell script in the document’s folder; output appears in the console."
         }

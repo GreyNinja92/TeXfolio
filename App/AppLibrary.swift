@@ -25,7 +25,7 @@ final class AppLibrary {
     static let texShopFolder = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/TeXShop")
     static let supportFolder: URL = {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return base.appendingPathComponent("TeXfolio")
+        return base.appendingPathComponent("TeXgalley")
     }()
 
     static var macrosURL: URL { supportFolder.appendingPathComponent("Macros.plist") }

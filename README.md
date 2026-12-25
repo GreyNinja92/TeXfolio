@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="App/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" width="128" height="128" alt="TeXfolio icon">
+  <img src="App/Assets.xcassets/AppIcon.appiconset/icon_256x256.png" width="128" height="128" alt="TeXgalley icon">
 </p>
 
-<h1 align="center">TeXfolio</h1>
+<h1 align="center">TeXgalley</h1>
 
 <p align="center">
   A native macOS LaTeX editor with Claude built in, made as a modern successor to
@@ -10,28 +10,28 @@
 </p>
 
 <p align="center">
-  Part of <a href="https://texsuite.amplify.app">TeXsuite</a>, which sets up LaTeX on your Mac together with BibStudio and TeXset.
+  Part of <a href="https://texsuite.amplify.app">TeXquoin</a>, which sets up LaTeX on your Mac together with TeXibid and TeXsurd.
 </p>
 
-TeXfolio keeps TeXShop's way of working: one window, source beside PDF, ⌘T to
+TeXgalley keeps TeXShop's way of working: one window, source beside PDF, ⌘T to
 typeset, `% !TEX` directives, engines as shell scripts. It rebuilds the
 interface for macOS 27, with Liquid Glass controls that float over your work, a
 minimap in place of a sidebar, suggestions as you type, and a command palette
 where there used to be a dozen panels.
 
 <p align="center">
-  <img src="docs/screenshot.png" width="900" alt="TeXfolio with a LaTeX source on the left, a floating minimap showing its sections, and the typeset PDF on the right">
+  <img src="docs/screenshot.png" width="900" alt="TeXgalley with a LaTeX source on the left, a floating minimap showing its sections, and the typeset PDF on the right">
 </p>
 
 It also works with Claude in both directions. Ask Claude about your document
 from inside the editor and it reads, edits and typesets for you; or let Claude
-Desktop and Claude Code reach into TeXfolio through its MCP server.
+Desktop and Claude Code reach into TeXgalley through its MCP server.
 
 <p align="center">
-  <img src="docs/screenshot-claude.png" width="900" alt="The Claude panel in TeXfolio after a request to add an equation: the steps Claude took, the new equation in the source, and the typeset result">
+  <img src="docs/screenshot-claude.png" width="900" alt="The Claude panel in TeXgalley after a request to add an equation: the steps Claude took, the new equation in the source, and the typeset result">
 </p>
 
-> **Status:** early (0.1). It typesets real documents, but it is new: keep
+> **Status:** early (0.2). It typesets real documents, but it is new: keep
 > backups, and see [docs/TeXShop-parity.md](docs/TeXShop-parity.md) for what is
 > and isn't here yet.
 
@@ -71,7 +71,7 @@ Desktop and Claude Code reach into TeXfolio through its MCP server.
 
 - **Engines.** pdfLaTeX, XeLaTeX, LuaLaTeX, latexmk, pdfTeX, ConTeXt and
   MetaPost, with BibTeX or Biber and MakeIndex, and your own engine scripts.
-- **Problems where they are.** As you type, and without typesetting, TeXfolio
+- **Problems where they are.** As you type, and without typesetting, TeXgalley
   flags brackets and environments that don't pair up, maths left open,
   duplicate labels, and references or citations to keys that don't exist; a
   draft TeX run in the background adds real errors such as an undefined
@@ -109,7 +109,7 @@ Desktop and Claude Code reach into TeXfolio through its MCP server.
 ## Requirements
 
 - macOS 27 or later, on a Mac with Apple silicon
-- A TeX distribution such as [MacTeX](https://tug.org/mactex/). TeXfolio looks
+- A TeX distribution such as [MacTeX](https://tug.org/mactex/). TeXgalley looks
   in `/Library/TeX/texbin`; change that in Settings ▸ Typesetting.
 - To build: Xcode 27 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 - Optional, for Claude: [Claude Code](https://claude.com/claude-code) signed in
@@ -117,51 +117,51 @@ Desktop and Claude Code reach into TeXfolio through its MCP server.
 
 ## Installing
 
-1. Download `TeXfolio-<version>.zip` from the
-   [latest release](https://github.com/GreyNinja92/TeXfolio/releases/latest),
-   open it, and move TeXfolio to your Applications folder.
-2. Open TeXfolio. macOS blocks it the first time, because it isn't notarized by
+1. Download `TeXgalley-<version>.zip` from the
+   [latest release](https://github.com/GreyNinja92/TeXgalley/releases/latest),
+   open it, and move TeXgalley to your Applications folder.
+2. Open TeXgalley. macOS blocks it the first time, because it isn't notarized by
    Apple.
 3. Go to System Settings ▸ Privacy & Security, scroll down, and click
    **Open Anyway**.
 
 You only need to do this once per download. If you'd rather not, build it
-yourself. Put TeXfolio in Applications before
+yourself. Put TeXgalley in Applications before
 you connect it to Claude Desktop or Claude Code: they start it from wherever it
 was when you connected them.
 
 ### Updating
 
-TeXfolio asks GitHub once a day whether there is a new version, and shows a small
+TeXgalley asks GitHub once a day whether there is a new version, and shows a small
 notice in the window if there is. Nothing about you or your documents is sent.
-**TeXfolio ▸ Check for Updates…** checks at once, and has the switch that turns
+**TeXgalley ▸ Check for Updates…** checks at once, and has the switch that turns
 the daily check off. Updates aren't installed for you: download the new version
 and replace the old one. Your settings, macros and shortcuts are kept.
 
 ## Building
 
 ```bash
-git clone https://github.com/GreyNinja92/TeXfolio.git
-cd TeXfolio
+git clone https://github.com/GreyNinja92/TeXgalley.git
+cd TeXgalley
 brew install xcodegen
-xcodegen generate              # creates TeXfolio.xcodeproj from project.yml
-open TeXfolio.xcodeproj        # then Product ▸ Run
+xcodegen generate              # creates TeXgalley.xcodeproj from project.yml
+open TeXgalley.xcodeproj        # then Product ▸ Run
 ```
 
 Or build and open the sample document from the command line:
 
 ```bash
-xcodebuild -project TeXfolio.xcodeproj -scheme TeXfolio -configuration Debug -derivedDataPath build build
-open -a "$PWD/build/Build/Products/Debug/TeXfolio.app" Examples/paper.tex
+xcodebuild -project TeXgalley.xcodeproj -scheme TeXgalley -configuration Debug -derivedDataPath build build
+open -a "$PWD/build/Build/Products/Debug/TeXgalley.app" Examples/paper.tex
 ```
 
 Builds are signed ad hoc, with no Apple developer account, so a build copied to
 another Mac may need allowing once, like the downloaded release.
 
-## Using TeXfolio
+## Using TeXgalley
 
 Open any `.tex` file, or pick a template from the welcome window. Help ▸
-TeXfolio Help (⌘?) covers everything. A few places worth knowing:
+TeXgalley Help (⌘?) covers everything. A few places worth knowing:
 
 | To… | Use |
 |---|---|
@@ -181,7 +181,7 @@ TeXfolio Help (⌘?) covers everything. A few places worth knowing:
 
 Open your existing files; there is nothing to convert. `% !TEX TS-program`,
 `root`, `encoding` and `parameter` and `% !BIB TS-program` are honoured. If you
-have a `~/Library/TeXShop` folder, TeXfolio uses its engines, templates,
+have a `~/Library/TeXShop` folder, TeXgalley uses its engines, templates,
 stationery, themes, command-completion file and key bindings, and never changes
 that folder. The Macros menu uses TeXShop's plist format, and the Macro Editor
 can import your TeXShop macros.
@@ -200,7 +200,7 @@ Some things moved:
 
 ## Claude and MCP
 
-Claude gets the same seventeen tools whether it is asked from inside TeXfolio
+Claude gets the same seventeen tools whether it is asked from inside TeXgalley
 or from another app: read a document (with unsaved changes), get the selection,
 outline, issues, log, bibliography and word count, list and read project files,
 search, edit, replace the selection, open or create a file, go to a line, and
@@ -211,19 +211,19 @@ belong to. A path outside that folder is refused. Edits go through the editor,
 so each one is in the document's undo history, and nothing is saved until the
 document is saved or typeset.
 
-### Inside TeXfolio
+### Inside TeXgalley
 
 Settings ▸ Assistant chooses how Claude is reached:
 
 - **Claude Code** runs the `claude` program already on your Mac, signed in as
   you are there, so there is no key to enter. Its own tools for running
   commands and changing files are switched off: it works only through
-  TeXfolio's tools.
+  TeXgalley's tools.
 - **Claude API** calls the Messages API directly with a key that is kept in
   your login keychain. Remote MCP servers can be added by URL.
 
 The panel needs no set-up beyond that choice. With Claude Code, each message
-starts its own `claude` process and hands it a connection to TeXfolio for that
+starts its own `claude` process and hands it a connection to TeXgalley for that
 one run; nothing is added to your Claude Code configuration.
 
 Nothing is sent to Anthropic until you ask Claude something. When you do, your
@@ -231,34 +231,34 @@ question and the parts of your documents Claude reads to answer it are sent.
 
 ### From Claude Desktop, Claude Code and other MCP clients
 
-To use TeXfolio from a Claude session you start yourself, in a terminal or in
-Claude Desktop, it has to be registered there. TeXfolio is an MCP server, off
-until you switch on **Let Claude apps work in TeXfolio** in Settings ▸
+To use TeXgalley from a Claude session you start yourself, in a terminal or in
+Claude Desktop, it has to be registered there. TeXgalley is an MCP server, off
+until you switch on **Let Claude apps work in TeXgalley** in Settings ▸
 Assistant or use one of the set-up buttons there:
 
-- **Add to Claude Code** registers TeXfolio for all your projects. It runs
-  `claude mcp add --scope user texfolio -- /Applications/TeXfolio.app/Contents/MacOS/TeXfolio --mcp`
+- **Add to Claude Code** registers TeXgalley for all your projects. It runs
+  `claude mcp add --scope user texgalley -- /Applications/TeXgalley.app/Contents/MacOS/TeXgalley --mcp`
   for you.
 - **Install in Claude Desktop…** builds a Claude Desktop extension
-  (`TeXfolio.mcpb`) and opens it.
+  (`TeXgalley.mcpb`) and opens it.
 - **Copy Configuration** gives the JSON for any other client, with the path of
   the app where it is on your Mac:
 
 ```json
 {
   "mcpServers": {
-    "texfolio": {
-      "command": "/Applications/TeXfolio.app/Contents/MacOS/TeXfolio",
+    "texgalley": {
+      "command": "/Applications/TeXgalley.app/Contents/MacOS/TeXgalley",
       "args": ["--mcp"]
     }
   }
 }
 ```
 
-Clients start `TeXfolio --mcp`, a mode of the app's own executable that shows
-no window and only passes messages to the copy of TeXfolio that is running
+Clients start `TeXgalley --mcp`, a mode of the app's own executable that shows
+no window and only passes messages to the copy of TeXgalley that is running
 (starting it first if need be). The two talk over a Unix socket in
-`~/Library/Application Support/TeXfolio` that only your user account can open;
+`~/Library/Application Support/TeXgalley` that only your user account can open;
 there is no network port. The status line says **Claude connected** while a
 client is attached.
 
@@ -276,7 +276,7 @@ swift test                     # 40 tests of the TeXCore package
 Debug builds of the app carry two more checks:
 
 ```bash
-APP=build/Build/Products/Debug/TeXfolio.app/Contents/MacOS/TeXfolio
+APP=build/Build/Products/Debug/TeXgalley.app/Contents/MacOS/TeXgalley
 $APP --selftest                # typing behaviour, shortcuts, the Claude extension bundle
 $APP --benchmark               # per-keystroke timings on a 1.7 MB document
 ```
@@ -312,13 +312,13 @@ swift Tools/make-icon.swift App/Assets.xcassets/AppIcon.appiconset
 - **Live checks run TeX in draft mode** only for pdfLaTeX, XeLaTeX and LuaLaTeX
   documents that are their own main file. Other documents get the checks that
   read the source.
-- **No software update, and releases aren't notarized.** TeXfolio doesn't tell
+- **No software update, and releases aren't notarized.** TeXgalley doesn't tell
   you about new versions; watch the repository's releases. macOS asks you to
   allow each download once.
 
 ## License
 
-TeXfolio is released under the [BSD 3-Clause License](LICENSE).
+TeXgalley is released under the [BSD 3-Clause License](LICENSE).
 
 It is an independent project, not affiliated with TeXShop or with Anthropic. It
 contains no TeXShop code: it reads TeXShop's file formats and follows its

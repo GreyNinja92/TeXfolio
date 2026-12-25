@@ -2,13 +2,13 @@ import AppKit
 import SwiftUI
 import TeXCore
 
-/// Asks GitHub for the latest release, from TeXfolio ▸ Check for Updates… or about once a day.
+/// Asks GitHub for the latest release, from TeXgalley ▸ Check for Updates… or about once a day.
 /// Nothing is installed, and nothing about the user or their documents is sent.
 @Observable
 final class Updater {
     static let shared = Updater()
     static let windowID = "software-update"
-    static let repository = "GreyNinja92/TeXfolio"
+    static let repository = "GreyNinja92/TeXgalley"
     static let currentVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
 
     enum State: Equatable {
@@ -84,7 +84,7 @@ final class Updater {
     }
 }
 
-/// The small window behind TeXfolio ▸ Check for Updates….
+/// The small window behind TeXgalley ▸ Check for Updates….
 struct UpdateView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage(Prefs.checkForUpdates) private var checksDaily = true
@@ -95,10 +95,10 @@ struct UpdateView: View {
             Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 72, height: 72).accessibilityHidden(true)
             switch updater.state {
             case .checking:
-                heading("Checking for Updates…", "You have TeXfolio \(Updater.currentVersion).")
+                heading("Checking for Updates…", "You have TeXgalley \(Updater.currentVersion).")
                 ProgressView().controlSize(.small).frame(height: 28)
             case .upToDate:
-                heading("TeXfolio Is Up to Date", "Version \(Updater.currentVersion) is the latest.")
+                heading("TeXgalley Is Up to Date", "Version \(Updater.currentVersion) is the latest.")
                 Button("Done") { dismiss() }.buttonStyle(.glassProminent).keyboardShortcut(.defaultAction)
             case .failed(let why):
                 heading("Couldn’t Check for Updates", why)
@@ -111,7 +111,7 @@ struct UpdateView: View {
             }
             Toggle("Check once a day", isOn: $checksDaily)
                 .toggleStyle(.checkbox).font(.callout).foregroundStyle(.secondary)
-                .help("Asks GitHub for TeXfolio’s latest version. Nothing about you or your documents is sent.")
+                .help("Asks GitHub for TeXgalley’s latest version. Nothing about you or your documents is sent.")
         }
         .controlSize(.large)
         .padding(.horizontal, 28)
@@ -133,7 +133,7 @@ struct UpdateView: View {
 
     @ViewBuilder
     private func available(_ release: ReleaseInfo) -> some View {
-        heading("TeXfolio \(release.version) Is Available",
+        heading("TeXgalley \(release.version) Is Available",
                 "You have \(Updater.currentVersion)." + (release.published.map { " Released \($0.formatted(date: .long, time: .omitted))." } ?? ""))
         if !release.notes.isEmpty {
             ScrollView {
@@ -142,7 +142,7 @@ struct UpdateView: View {
             .frame(height: 220)
             .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 14))
         }
-        Text("The download opens in your browser. Unzip it and replace TeXfolio in Applications. Your settings, macros and shortcuts are kept.")
+        Text("The download opens in your browser. Unzip it and replace TeXgalley in Applications. Your settings, macros and shortcuts are kept.")
             .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         HStack {
             Button("Skip This Version") { updater.skip(release); dismiss() }.buttonStyle(.glass)
@@ -192,7 +192,7 @@ struct UpdateNotice: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "arrow.down.circle.fill").foregroundStyle(.tint).accessibilityHidden(true)
-            Text("TeXfolio \(release.version) is available")
+            Text("TeXgalley \(release.version) is available")
             Button("What’s New") { openWindow(id: Updater.windowID) }.buttonStyle(.link)
             Button { Updater.shared.dismissNotice() } label: { Image(systemName: "xmark") }
                 .buttonStyle(.plain).foregroundStyle(.secondary).help("Not now").accessibilityLabel("Not now")

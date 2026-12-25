@@ -1,6 +1,6 @@
 # TeXShop parity
 
-How TeXfolio 0.1 compares with TeXShop, menu by menu. "Reimagined" means the
+How TeXgalley 0.1 compares with TeXShop, menu by menu. "Reimagined" means the
 feature is here in a different form.
 
 ## Summary
@@ -12,13 +12,13 @@ support, software updates, and some preview tools.
 
 ## Typesetting
 
-| TeXShop | TeXfolio |
+| TeXShop | TeXgalley |
 | --- | --- |
 | Typeset (⌘T), Abort (⌘.) | ✅ |
 | Trash Aux & Typeset, Trash Aux Files | ✅ (optionally every aux file in the folder) |
 | pdfTeX, pdfLaTeX, TeX+DVI, LaTeX+DVI | ✅ (the DVI routes use `simpdftex` and `latexmk -pdfps`) |
 | XeLaTeX, LuaLaTeX, latexmk, ConTeXt, MetaPost | ✅ built in |
-| Engine scripts in `~/Library/TeXShop/Engines` | ✅ read and run as they are; your own go in TeXfolio's Engines folder |
+| Engine scripts in `~/Library/TeXShop/Engines` | ✅ read and run as they are; your own go in TeXgalley's Engines folder |
 | BibTeX, MakeIndex | ✅; Biber via Settings or `% !BIB TS-program` |
 | `% !TEX TS-program`, `root`, `encoding`, `parameter` | ✅ |
 | `% !TEX spellcheck` | ❌ recognised and coloured, but the language isn't switched |
@@ -30,7 +30,7 @@ support, software updates, and some preview tools.
 
 ## Source editor
 
-| TeXShop | TeXfolio |
+| TeXShop | TeXgalley |
 | --- | --- |
 | Syntax colouring, expl3 colouring | ✅ |
 | Line numbers, current line, invisible characters, wrap modes | ✅ (wrap to window or none; no wrap-by-character) |
@@ -56,7 +56,7 @@ support, software updates, and some preview tools.
 
 ## Preview
 
-| TeXShop | TeXfolio |
+| TeXShop | TeXgalley |
 | --- | --- |
 | PDF beside the source, or alone | ✅ three layouts in one window |
 | Separate source and preview windows | ✅ Preview ▸ Preview in Separate Window |
@@ -75,7 +75,7 @@ support, software updates, and some preview tools.
 
 ## Macros, panels, templates
 
-| TeXShop | TeXfolio |
+| TeXShop | TeXgalley |
 | --- | --- |
 | Macros menu, Macro Editor | ✅ same plist format; shortcuts are recorded by pressing them |
 | Text macros with `#SEL#` / `#INS#` | ✅ |
@@ -89,15 +89,15 @@ support, software updates, and some preview tools.
 
 ## Help
 
-| TeXShop | TeXfolio |
+| TeXShop | TeXgalley |
 | --- | --- |
 | Show Help for Package (texdoc) | ✅ `doc name` in ⌘K |
 | Open Style File | ✅ `sty name` in ⌘K |
-| Bundled manuals and demos | Reimagined: a searchable Help window (⌘?) written for TeXfolio |
+| Bundled manuals and demos | Reimagined: a searchable Help window (⌘?) written for TeXgalley |
 
 ## Other
 
-| TeXShop | TeXfolio |
+| TeXShop | TeXgalley |
 | --- | --- |
 | Export | ✅ (new) PDF, project archive, flattened source, plain text, page images |
 | AppleScript dictionary | ❌ |

@@ -1,6 +1,6 @@
-name: TeXfolio
+name: TeXgalley
 options:
-  bundleIdPrefix: dev.texfolio
+  bundleIdPrefix: dev.texgalley
   deploymentTarget:
     macOS: "27.0"
   createIntermediateGroups: true
@@ -8,26 +8,26 @@ packages:
   TeXCore:
     path: .
 targets:
-  TeXfolio:
+  TeXgalley:
     type: application
     platform: macOS
     sources:
       - path: App
         excludes:
           - "Info.plist"
-          - "TeXfolio.entitlements"
+          - "TeXgalley.entitlements"
     dependencies:
       - package: TeXCore
         product: TeXCore
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: TeXfolio
+        CFBundleDisplayName: TeXgalley
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSApplicationCategoryType: public.app-category.productivity
         NSHumanReadableCopyright: "Inspired by TeXShop by Richard Koch and contributors."
-        NSAppleEventsUsageDescription: "TeXfolio runs AppleScript macros that you choose from the Macros menu."
+        NSAppleEventsUsageDescription: "TeXgalley runs AppleScript macros that you choose from the Macros menu."
         CFBundleDocumentTypes:
           - CFBundleTypeName: TeX Source
             CFBundleTypeRole: Editor
@@ -36,7 +36,7 @@ targets:
           - CFBundleTypeName: TeX Support File
             CFBundleTypeRole: Editor
             LSHandlerRank: Alternate
-            LSItemContentTypes: [dev.texfolio.tex-support, org.tug.tex.bibtex]
+            LSItemContentTypes: [dev.texgalley.tex-support, org.tug.tex.bibtex]
           - CFBundleTypeName: Text Document
             CFBundleTypeRole: Editor
             LSHandlerRank: Alternate
@@ -48,7 +48,7 @@ targets:
             UTTypeTagSpecification:
               public.filename-extension: [tex, ltx, latex, ctx, texi, dtx, ins]
               public.mime-type: [text/x-tex, application/x-tex]
-          - UTTypeIdentifier: dev.texfolio.tex-support
+          - UTTypeIdentifier: dev.texgalley.tex-support
             UTTypeDescription: TeX Support File
             UTTypeConformsTo: [public.plain-text]
             UTTypeTagSpecification:
@@ -59,17 +59,17 @@ targets:
             UTTypeTagSpecification:
               public.filename-extension: [bib]
     entitlements:
-      path: App/TeXfolio.entitlements
+      path: App/TeXgalley.entitlements
       properties:
         com.apple.security.app-sandbox: false
         com.apple.security.automation.apple-events: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: dev.texfolio.TeXfolio
-        PRODUCT_NAME: TeXfolio
+        PRODUCT_BUNDLE_IDENTIFIER: dev.texgalley.TeXgalley
+        PRODUCT_NAME: TeXgalley
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        MARKETING_VERSION: "0.1.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "0.2.0"
+        CURRENT_PROJECT_VERSION: "2"
         SWIFT_VERSION: "6.0"
         SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
         SWIFT_APPROACHABLE_CONCURRENCY: YES

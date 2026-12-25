@@ -1,10 +1,11 @@
 import SwiftUI
 import TeXCore
 
-struct TeXfolioApp: App {
+struct TeXgalleyApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     init() {
+        FormerName.bringOver()
         Prefs.registerDefaults()
     }
 
@@ -32,7 +33,7 @@ struct TeXfolioApp: App {
             SettingsView()
         }
 
-        Window("Welcome to TeXfolio", id: WindowID.templates) {
+        Window("Welcome to TeXgalley", id: WindowID.templates) {
             TemplateChooser()
                 .toolbar(removing: .title)
                 .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
@@ -44,7 +45,7 @@ struct TeXfolioApp: App {
         .defaultPosition(.center)
         .restorationBehavior(.disabled)
 
-        Window("TeXfolio Help", id: HelpContent.windowID) {
+        Window("TeXgalley Help", id: HelpContent.windowID) {
             HelpView()
         }
         .defaultSize(width: 920, height: 640)

@@ -1,4 +1,4 @@
-// Renders the TeXfolio app icon at every macOS size into an asset catalog.
+// Renders the TeXgalley app icon at every macOS size into an asset catalog.
 // Usage: swift Tools/make-icon.swift App/Assets.xcassets/AppIcon.appiconset
 //
 // The TeX logo's dropped "E", set in white on a blue tile.

@@ -135,7 +135,7 @@ final class Workspace {
     var lintIssues: [LogIssue] = []
     @ObservationIgnored private var liveCheckTask: Task<Void, Never>?
     @ObservationIgnored private var liveCheckRunning = false
-    @ObservationIgnored private lazy var liveCheckFolder = FileManager.default.temporaryDirectory.appendingPathComponent("texfolio-check-\(UUID().uuidString)")
+    @ObservationIgnored private lazy var liveCheckFolder = FileManager.default.temporaryDirectory.appendingPathComponent("texgalley-check-\(UUID().uuidString)")
 
     /// What the status line, issue list, gutter and minimap show: the last typeset's findings
     /// plus the live checks, without saying the same thing twice.
@@ -167,7 +167,7 @@ final class Workspace {
     var equationPreview: EquationPreview?
     @ObservationIgnored var equationCache: [String: NSImage] = [:]
     @ObservationIgnored var equationTask: Task<Void, Never>?
-    @ObservationIgnored lazy var equationFolder = FileManager.default.temporaryDirectory.appendingPathComponent("texfolio-equation-\(UUID().uuidString)")
+    @ObservationIgnored lazy var equationFolder = FileManager.default.temporaryDirectory.appendingPathComponent("texgalley-equation-\(UUID().uuidString)")
     @ObservationIgnored var gitBaseline: String?
     /// When the preview last read the PDF from disk.
     @ObservationIgnored var previewLoadedAt: Date?
@@ -911,7 +911,7 @@ final class Workspace {
             }
         case .shellScript:
             let script = substitutePaths(in: macro.content)
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent("texfolio-macro-\(UUID().uuidString).sh")
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("texgalley-macro-\(UUID().uuidString).sh")
             guard (try? script.write(to: url, atomically: true, encoding: .utf8)) != nil else { return }
             try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
             let dir = fileURL?.deletingLastPathComponent()

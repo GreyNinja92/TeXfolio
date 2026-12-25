@@ -113,7 +113,7 @@ struct FindInProjectSheet: View {
                             isPresented: $confirmReplace) {
             Button("Replace All", role: .destructive, action: replaceAll)
         } message: {
-            Text("Files open in TeXfolio can be undone with ⌘Z. Files that aren’t open are changed on disk.")
+            Text("Files open in TeXgalley can be undone with ⌘Z. Files that aren’t open are changed on disk.")
         }
     }
 
@@ -164,7 +164,7 @@ struct FindInProjectSheet: View {
 /// Typesets a file without opening a window, for Shortcuts and Spotlight.
 struct TypesetFileIntent: AppIntent {
     nonisolated static let title: LocalizedStringResource = "Typeset LaTeX File"
-    nonisolated static let description = IntentDescription("Typesets a .tex file with TeXfolio’s default engine and returns the PDF.")
+    nonisolated static let description = IntentDescription("Typesets a .tex file with TeXgalley’s default engine and returns the PDF.")
     nonisolated static let openAppWhenRun = false
 
     @Parameter(title: "File", supportedContentTypes: [.plainText])
@@ -218,7 +218,7 @@ nonisolated enum IntentSupport {
     /// The file where it lives, or a temporary copy when Shortcuts passed only its contents.
     static func localURL(for file: IntentFile) throws -> URL {
         if let url = file.fileURL { return url }
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("texfolio-intent-\(UUID().uuidString)")
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("texgalley-intent-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let url = folder.appendingPathComponent(file.filename.isEmpty ? "document.tex" : file.filename)
         try file.data.write(to: url)
@@ -226,7 +226,7 @@ nonisolated enum IntentSupport {
     }
 }
 
-nonisolated struct TeXfolioShortcuts: AppShortcutsProvider {
+nonisolated struct TeXgalleyShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: TypesetFileIntent(), phrases: ["Typeset a file with \(.applicationName)"], shortTitle: "Typeset File", systemImageName: "play.fill")
         AppShortcut(intent: WordCountIntent(), phrases: ["Count words with \(.applicationName)"], shortTitle: "Count Words", systemImageName: "textformat.123")

@@ -3,7 +3,7 @@ import AppKit
 import TeXCore
 
 /// Drives the editor's typing behaviour without a person at the keyboard.
-/// Run with: TeXfolio.app/Contents/MacOS/TeXfolio --selftest
+/// Run with: TeXgalley.app/Contents/MacOS/TeXgalley --selftest
 enum SelfTest {
     static func run() {
         var failures = 0
@@ -156,14 +156,14 @@ enum SelfTest {
         // The Claude Desktop extension: a zip with a manifest and a launcher that can run.
         do {
             let bundle = try ClaudeIntegration.makeExtension()
-            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("texfolio-selftest-\(UUID().uuidString)")
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("texgalley-selftest-\(UUID().uuidString)")
             let unzip = Process()
             unzip.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
             unzip.arguments = ["-q", bundle.path, "-d", folder.path]
             try unzip.run()
             unzip.waitUntilExit()
             let manifest = (try? Data(contentsOf: folder.appendingPathComponent("manifest.json"))).flatMap(JSONValue.parse)
-            let launcher = folder.appendingPathComponent("server/texfolio-mcp").path
+            let launcher = folder.appendingPathComponent("server/texgalley-mcp").path
             check("extension has a manifest", manifest?["manifest_version"]?.stringValue == "0.3" && manifest?["server"]?["type"]?.stringValue == "binary",
                   manifest?.serialized() ?? "none")
             check("extension lists the tools", manifest?["tools"]?.arrayValue?.count == EditorTools.specs.count)
@@ -201,7 +201,7 @@ enum SelfTest {
 }
 
 /// Times the editor's per-keystroke work on a large document.
-/// Run with: TeXfolio.app/Contents/MacOS/TeXfolio --benchmark
+/// Run with: TeXgalley.app/Contents/MacOS/TeXgalley --benchmark
 enum Benchmark {
     static func run() {
         var text = "\\documentclass{article}\n\\begin{document}\n"

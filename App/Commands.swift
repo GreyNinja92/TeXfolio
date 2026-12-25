@@ -39,7 +39,7 @@ struct AppCommands: Commands {
             }
         }
         CommandGroup(after: .appSettings) {
-            Button("Open TeXfolio Folder") { NSWorkspace.shared.open(AppLibrary.supportFolder) }
+            Button("Open TeXgalley Folder") { NSWorkspace.shared.open(AppLibrary.supportFolder) }
             if AppLibrary.shared.hasTeXShopFolder {
                 Button("Open ~/Library/TeXShop") { NSWorkspace.shared.open(AppLibrary.texShopFolder) }
             }
@@ -119,7 +119,7 @@ struct AppCommands: Commands {
                 if let tv = ws?.textView, ws?.goToDefinition(at: tv.selectedRange().location) != true { NSSound.beep() }
             }
             .keyboardShortcut(keys["go-to-definition"]).disabled(none)
-            Button("Show Citation in BibStudio") { ws?.showCitationInBibStudio() }.disabled(none)
+            Button("Show Citation in TeXibid") { ws?.showCitationInTeXibid() }.disabled(none)
             Button("Find in Project…") { ws?.sheet = .findInProject }
                 .keyboardShortcut(keys["find-in-project"]).disabled(ws?.fileURL == nil)
             Divider()
@@ -302,8 +302,8 @@ struct AppCommands: Commands {
 
         // Help
         CommandGroup(replacing: .help) {
-            Button("TeXfolio Help") { openWindow(id: HelpContent.windowID) }
-                .keyboardShortcut(keys["texfolio-help"])
+            Button("TeXgalley Help") { openWindow(id: HelpContent.windowID) }
+                .keyboardShortcut(keys["texgalley-help"])
             Divider()
             Button("Show Help for Package…") { ws?.paletteQuery = "doc " }
                 .keyboardShortcut(keys["show-help-for-package"]).disabled(none)

@@ -15,7 +15,7 @@ enum EditorTools {
 
     nonisolated static let specs: [ToolSpec] = [
         ToolSpec(name: "list_documents", title: "List Open Documents",
-                 description: "Lists the documents open in TeXfolio: name, path, line count, whether each has unsaved changes, and which one is frontmost. Call this first when it isn't clear which document the user means.",
+                 description: "Lists the documents open in TeXgalley: name, path, line count, whether each has unsaved changes, and which one is frontmost. Call this first when it isn't clear which document the user means.",
                  readOnly: true),
         ToolSpec(name: "read_document", title: "Read Document",
                  description: "Returns the current text of an open document, including edits that haven't been saved, with line numbers. Each line starts with its number and a tab; these are not part of the text. Read the relevant lines before editing them. Long documents come back in parts: use start_line and end_line.",
@@ -95,16 +95,16 @@ enum EditorTools {
     ]
 
     nonisolated static let instructions = """
-        TeXfolio is a LaTeX editor on the user's Mac. These tools act on the documents the user has open and on the files in the folder of the project those documents belong to; nothing outside that folder can be read or written. Read the relevant lines before editing. Edits are applied to the open document at once and the user can undo each one; they reach the disk when the document is saved or typeset. After changing a document, typeset it and check get_issues before saying it works.
+        TeXgalley is a LaTeX editor on the user's Mac. These tools act on the documents the user has open and on the files in the folder of the project those documents belong to; nothing outside that folder can be read or written. Read the relevant lines before editing. Edits are applied to the open document at once and the user can undo each one; they reach the disk when the document is saved or typeset. After changing a document, typeset it and check get_issues before saying it works.
         """
 
     nonisolated static let prompts: [MCPServerCore.Prompt] = [
         .init(name: "fix-errors", title: "Fix Errors", description: "Find and fix what stops the document typesetting.",
-              text: "Look at the errors and warnings in the frontmost TeXfolio document with get_issues, read the lines they point at, fix them with edit_document, then typeset and confirm they are gone. Tell me what you changed."),
+              text: "Look at the errors and warnings in the frontmost TeXgalley document with get_issues, read the lines they point at, fix them with edit_document, then typeset and confirm they are gone. Tell me what you changed."),
         .init(name: "proofread", title: "Proofread", description: "Check spelling, grammar and clarity without changing the meaning.",
-              text: "Proofread the frontmost TeXfolio document. Fix spelling and grammar and tighten unclear sentences with edit_document, leaving LaTeX commands, maths and my wording choices alone. List what you changed by line."),
+              text: "Proofread the frontmost TeXgalley document. Fix spelling and grammar and tighten unclear sentences with edit_document, leaving LaTeX commands, maths and my wording choices alone. List what you changed by line."),
         .init(name: "review-structure", title: "Review Structure", description: "Comment on how the document is organised.",
-              text: "Read the outline and text of the frontmost TeXfolio document and tell me how its structure could be clearer: sections that are too long or thin, missing transitions, labels that are never referenced, and TODO notes still open. Don't change anything yet."),
+              text: "Read the outline and text of the frontmost TeXgalley document and tell me how its structure could be clearer: sections that are too long or thin, missing transitions, labels that are never referenced, and TODO notes still open. Don't change anything yet."),
     ]
 
     // MARK: Dispatch
@@ -158,7 +158,7 @@ enum EditorTools {
         let all = AppLibrary.shared.allWorkspaces
         guard let name, !name.isEmpty else {
             if let workspace = target ?? AppLibrary.shared.activeWorkspace ?? all.first { return .success(workspace) }
-            return .failure(Refusal("No document is open in TeXfolio. Ask the user to open one."))
+            return .failure(Refusal("No document is open in TeXgalley. Ask the user to open one."))
         }
         let wanted = (name as NSString).expandingTildeInPath
         let matches = all.filter { workspace in
@@ -167,7 +167,7 @@ enum EditorTools {
         }
         if let workspace = matches.first { return .success(workspace) }
         let open = all.map(\.displayName).joined(separator: ", ")
-        return .failure(Refusal("“\(name)” isn't open in TeXfolio. Open documents: \(open.isEmpty ? "none" : open). Use open_document to open a file from the project."))
+        return .failure(Refusal("“\(name)” isn't open in TeXgalley. Open documents: \(open.isEmpty ? "none" : open). Use open_document to open a file from the project."))
     }
 
     private static func folder(of workspace: Workspace) -> URL? {
@@ -245,7 +245,7 @@ enum EditorTools {
 
     private static func listDocuments(target: Workspace?) -> ToolOutput {
         let all = AppLibrary.shared.allWorkspaces
-        guard !all.isEmpty else { return ToolOutput("No documents are open in TeXfolio.") }
+        guard !all.isEmpty else { return ToolOutput("No documents are open in TeXgalley.") }
         let front = target ?? AppLibrary.shared.activeWorkspace
         let rows = all.map { workspace -> String in
             var notes: [String] = []
@@ -440,7 +440,7 @@ enum EditorTools {
             AppLibrary.shared.open(url, line: line)
             // The window takes a moment to appear; wait so the next call can use it.
             for _ in 0..<40 where AppLibrary.shared.workspace(for: url) == nil { try? await Task.sleep(for: .milliseconds(100)) }
-            guard AppLibrary.shared.workspace(for: url) != nil else { return .failure("TeXfolio couldn't open \(path) for editing.") }
+            guard AppLibrary.shared.workspace(for: url) != nil else { return .failure("TeXgalley couldn't open \(path) for editing.") }
             return ToolOutput("\(relativePath(url, in: workspace)) is open. Pass “\(url.lastPathComponent)” as document to work on it.")
         }
     }

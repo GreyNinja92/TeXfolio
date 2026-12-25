@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0
+
+TeXfolio is now called **TeXgalley**. It works the same way.
+
+- Your settings, templates, engines, themes and macros come over the first time
+  you open it. TeXfolio's own copies stay where they are.
+- If you use the Claude API, enter your key again in Settings ▸ Assistant.
+- If Claude Desktop or Claude Code uses TeXfolio, add TeXgalley from
+  Settings ▸ Assistant, because the name of its tools has changed.
+- TeXfolio doesn't replace itself: move it to the Trash once you have
+  TeXgalley.
+
 ## 0.1.0
 
 The first version: a LaTeX editor for macOS 27 in the spirit of TeXShop.

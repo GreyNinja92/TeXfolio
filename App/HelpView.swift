@@ -25,7 +25,7 @@ enum HelpContent {
             .init(heading: "Your first document", body: [
                 "Choose **File ▸ New from Template…** to pick a starting point, or open any `.tex` file. The source is on the left and the typeset PDF on the right.",
                 "Press **⌘T** (or the blue ▶ button) to typeset. A new document is saved first, because TeX writes its output beside the source.",
-                "TeXfolio needs a TeX distribution such as MacTeX. If typesetting can’t find TeX, set the folder in **Settings ▸ Typesetting**.",
+                "TeXgalley needs a TeX distribution such as MacTeX. If typesetting can’t find TeX, set the folder in **Settings ▸ Typesetting**.",
             ]),
             .init(heading: "The window", body: [
                 "The toolbar holds Typeset, the engine, the command palette (🔍), the Insert menu, the minimap button, and a switch between Source, Source and Preview, and Preview.",
@@ -43,7 +43,7 @@ enum HelpContent {
         HelpTopic(title: "Typesetting and Engines", systemImage: "play.rectangle", summary: "Engines, bibliographies, directives in the file, and projects with several files.", sections: [
             .init(heading: "Choosing an engine", body: [
                 "Pick pdfLaTeX, XeLaTeX, LuaLaTeX, latexmk and others from the menu beside the ▶ button. The default for new windows is in **Settings ▸ Typesetting**.",
-                "Engine scripts (`.engine` files) in `~/Library/TeXShop/Engines` and in TeXfolio’s own Engines folder appear in the same menu.",
+                "Engine scripts (`.engine` files) in `~/Library/TeXShop/Engines` and in TeXgalley’s own Engines folder appear in the same menu.",
                 "⌨ ⌥⌘T | Trash aux files, then typeset",
                 "⌨ ⌘. | Stop typesetting",
                 "⌨ ⇧⌘B | Run BibTeX (or Biber)",
@@ -55,7 +55,7 @@ enum HelpContent {
                 "**Document Settings…** (in the engine menu) writes these lines for you.",
             ]),
             .init(heading: "Projects", body: [
-                "When a chapter is `\\input` or `\\include`d by a main file in the same folder or the one above, TeXfolio finds that main file by itself and typesets it. A `% !TEX root` line overrides the guess.",
+                "When a chapter is `\\input` or `\\include`d by a main file in the same folder or the one above, TeXgalley finds that main file by itself and typesets it. A `% !TEX root` line overrides the guess.",
                 "Files of one project open as tabs of one window, and a typeset from any tab updates the preview in all of them.",
                 "The folder button in the status line lists the project’s files. **Go ▸ Find in Project…** searches all of them.",
             ]),
@@ -104,7 +104,7 @@ enum HelpContent {
         ]),
         HelpTopic(title: "Problems and Checks", systemImage: "exclamationmark.triangle", summary: "Live checks, messages beside the line, and the console.", sections: [
             .init(heading: "Checks as you type", body: [
-                "Without typesetting, TeXfolio flags brackets and environments that don’t pair up, maths left open, labels defined twice, and references or citations to keys that don’t exist.",
+                "Without typesetting, TeXgalley flags brackets and environments that don’t pair up, maths left open, labels defined twice, and references or citations to keys that don’t exist.",
                 "A moment after you stop typing it also runs TeX in draft mode on a scratch copy, which catches real errors such as an undefined command. No PDF is written and your folder isn’t touched. Turn either part off in **Settings ▸ Editor ▸ Checking**.",
             ]),
             .init(heading: "Reading a problem", body: [
@@ -146,14 +146,14 @@ enum HelpContent {
                 "On a line with an error, click the red dot and choose **Fix with Claude**.",
             ]),
             .init(heading: "How Claude is reached", body: [
-                "**Settings ▸ Assistant** offers two ways. **Claude Code** uses the Claude Code already installed on this Mac, signed in as you are there; its own tools for running commands and changing files are switched off, so it works only through TeXfolio. **Claude API** calls Anthropic directly with a key that is kept in your keychain.",
+                "**Settings ▸ Assistant** offers two ways. **Claude Code** uses the Claude Code already installed on this Mac, signed in as you are there; its own tools for running commands and changing files are switched off, so it works only through TeXgalley. **Claude API** calls Anthropic directly with a key that is kept in your keychain.",
                 "Nothing is sent until you ask. When you do, your question and the parts of your documents Claude reads go to Anthropic.",
             ]),
             .init(heading: "Other Claude apps and MCP", body: [
-                "TeXfolio is an MCP server. Claude Desktop, Claude Code and other MCP clients on this Mac can list the open documents, read them with unsaved changes, see errors and warnings, search the project, edit, create files in the project folder, and typeset.",
+                "TeXgalley is an MCP server. Claude Desktop, Claude Code and other MCP clients on this Mac can list the open documents, read them with unsaved changes, see errors and warnings, search the project, edit, create files in the project folder, and typeset.",
                 "Set it up in **Settings ▸ Assistant**: **Add to Claude Code** registers it for every project; **Install in Claude Desktop…** builds an extension and hands it to Claude; **Copy Configuration** gives the JSON for any other client.",
-                "Clients reach only open documents and the folders of their projects, and only while TeXfolio is running. The status line says **Claude connected** while one is attached. It is off until you set a client up or switch **Let Claude apps work in TeXfolio** on, and switching that off stops it.",
-                "To give Claude more tools inside TeXfolio, turn on **Also use the MCP servers set up in Claude Code**, or with the API add remote MCP servers by URL.",
+                "Clients reach only open documents and the folders of their projects, and only while TeXgalley is running. The status line says **Claude connected** while one is attached. It is off until you set a client up or switch **Let Claude apps work in TeXgalley** on, and switching that off stops it.",
+                "To give Claude more tools inside TeXgalley, turn on **Also use the MCP servers set up in Claude Code**, or with the API add remote MCP servers by URL.",
             ]),
         ]),
         HelpTopic(title: "Sharing and Automation", systemImage: "square.and.arrow.up", summary: "Export, printing and Shortcuts.", sections: [
@@ -161,21 +161,21 @@ enum HelpContent {
                 "**File ▸ Export…** (⇧⌘E) writes the PDF, a `.zip` of the project with every file it uses, a single flattened `.tex` file, plain text, or the pages as PNG images.",
             ]),
             .init(heading: "Shortcuts", body: [
-                "The Shortcuts app has two TeXfolio actions: **Typeset LaTeX File**, which returns the PDF, and **Count Words in LaTeX File**. Neither opens a window.",
+                "The Shortcuts app has two TeXgalley actions: **Typeset LaTeX File**, which returns the PDF, and **Count Words in LaTeX File**. Neither opens a window.",
             ]),
         ]),
         HelpTopic(title: "Updates", systemImage: "arrow.down.circle", summary: "Finding out about new versions, and installing them.", sections: [
             .init(heading: "Checking", body: [
-                "TeXfolio asks GitHub once a day whether there is a new version, and shows a small notice at the bottom of the window if there is. **TeXfolio ▸ Check for Updates…** checks at once.",
+                "TeXgalley asks GitHub once a day whether there is a new version, and shows a small notice at the bottom of the window if there is. **TeXgalley ▸ Check for Updates…** checks at once.",
                 "Nothing about you or your documents is sent. To stop the daily check, switch off **Check once a day** in the same window.",
             ]),
             .init(heading: "Installing", body: [
-                "**Download** opens the new version in your browser. Unzip it, quit TeXfolio, and replace it in Applications. Your settings, macros and shortcuts are kept.",
+                "**Download** opens the new version in your browser. Unzip it, quit TeXgalley, and replace it in Applications. Your settings, macros and shortcuts are kept.",
             ]),
         ]),
         HelpTopic(title: "Coming from TeXShop", systemImage: "arrow.triangle.2.circlepath", summary: "What carries over, and where familiar things went.", sections: [
             .init(heading: "What is read from TeXShop", body: [
-                "If you have a `~/Library/TeXShop` folder, TeXfolio uses its engines, templates, stationery, themes, command-completion file and key bindings. It never changes that folder. To bring over the Macros menu, use **Import TeXShop’s Macros** in the Macro Editor.",
+                "If you have a `~/Library/TeXShop` folder, TeXgalley uses its engines, templates, stationery, themes, command-completion file and key bindings. It never changes that folder. To bring over the Macros menu, use **Import TeXShop’s Macros** in the Macro Editor.",
             ]),
             .init(heading: "Where things went", body: [
                 "**Tags and Labels menus**: the minimap, the section menu in the status line, the Go menu and ⌘K.",

@@ -421,7 +421,7 @@ import Testing
     }
 
     static func server() -> MCPServerCore {
-        MCPServerCore(info: .init(name: "texfolio", title: "TeXfolio", version: "1.0", instructions: "Use the tools."),
+        MCPServerCore(info: .init(name: "texgalley", title: "TeXgalley", version: "1.0", instructions: "Use the tools."),
                       prompts: [.init(name: "fix", title: "Fix", description: "Fix errors", text: "Fix the errors.")],
                       tools: { [ToolSpec(name: "echo", title: "Echo", description: "Says it back", properties: ["text": ["type": "string"]], required: ["text"], readOnly: true)] },
                       call: { _, arguments in ToolOutput("you said " + (arguments["text"]?.stringValue ?? "")) })
@@ -433,7 +433,7 @@ import Testing
         let reply = JSONValue.parse(hello ?? "")
         #expect(reply?["id"]?.intValue == 1)
         #expect(reply?["result"]?["protocolVersion"]?.stringValue == "2025-06-18")
-        #expect(reply?["result"]?["serverInfo"]?["name"]?.stringValue == "texfolio")
+        #expect(reply?["result"]?["serverInfo"]?["name"]?.stringValue == "texgalley")
         // A version we don't know is answered with the newest one we do.
         let future = JSONValue.parse(await server.handle(#"{"jsonrpc":"2.0","id":2,"method":"initialize","params":{"protocolVersion":"2031-01-01"}}"#) ?? "")
         #expect(future?["result"]?["protocolVersion"]?.stringValue == "2025-11-25")
@@ -463,7 +463,7 @@ import Testing
         let found = JSONValue.parse(await server.handle(#"{"jsonrpc":"2.0","id":"d","method":"server/discover","params":{\#(meta)}}"#) ?? "")
         #expect(found?["result"]?["supportedVersions"]?.arrayValue == ["2026-07-28"])
         #expect(found?["result"]?["resultType"]?.stringValue == "complete")
-        #expect(found?["result"]?["_meta"]?["io.modelcontextprotocol/serverInfo"]?["name"]?.stringValue == "texfolio")
+        #expect(found?["result"]?["_meta"]?["io.modelcontextprotocol/serverInfo"]?["name"]?.stringValue == "texgalley")
 
         let called = JSONValue.parse(await server.handle(#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"echo","arguments":{"text":"hi"},\#(meta)}}"#) ?? "")
         #expect(called?["result"]?["resultType"]?.stringValue == "complete")
@@ -538,10 +538,10 @@ import Testing
         var stream = ClaudeCodeStream()
         #expect(stream.events(from: #"{"type":"system","subtype":"init","session_id":"abc","tools":[]}"#) == [.session("abc")])
         #expect(stream.events(from: #"{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"pong"}},"parent_tool_use_id":null}"#) == [.text("pong")])
-        #expect(stream.events(from: #"{"type":"stream_event","event":{"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"t1","name":"mcp__texfolio__get_issues","input":{}}}}"#)
-                == [.toolStarted(id: "t1", name: "mcp__texfolio__get_issues")])
+        #expect(stream.events(from: #"{"type":"stream_event","event":{"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"t1","name":"mcp__texgalley__get_issues","input":{}}}}"#)
+                == [.toolStarted(id: "t1", name: "mcp__texgalley__get_issues")])
         // The whole message repeats the text already streamed; only the finished arguments are new.
-        #expect(stream.events(from: #"{"type":"assistant","message":{"content":[{"type":"text","text":"pong"},{"type":"tool_use","id":"t1","name":"mcp__texfolio__get_issues","input":{"document":"a.tex"}}]}}"#)
+        #expect(stream.events(from: #"{"type":"assistant","message":{"content":[{"type":"text","text":"pong"},{"type":"tool_use","id":"t1","name":"mcp__texgalley__get_issues","input":{"document":"a.tex"}}]}}"#)
                 == [.toolInput(id: "t1", input: ["document": "a.tex"])])
         #expect(stream.events(from: #"{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","content":[{"type":"text","text":"No issues.\nMore"}]}]}}"#)
                 == [.toolFinished(id: "t1", isError: false, summary: "No issues.")])
@@ -550,8 +550,8 @@ import Testing
 
         // A call that comes before any text is still announced once, not again with its whole message.
         var early = ClaudeCodeStream()
-        #expect(early.events(from: #"{"type":"stream_event","event":{"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"t9","name":"mcp__texfolio__typeset","input":{}}}}"#).count == 1)
-        #expect(early.events(from: #"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t9","name":"mcp__texfolio__typeset","input":{}}]}}"#) == [.toolInput(id: "t9", input: [:])])
+        #expect(early.events(from: #"{"type":"stream_event","event":{"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"t9","name":"mcp__texgalley__typeset","input":{}}}}"#).count == 1)
+        #expect(early.events(from: #"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t9","name":"mcp__texgalley__typeset","input":{}}]}}"#) == [.toolInput(id: "t9", input: [:])])
         // Without partial messages, whole messages carry everything.
         var whole = ClaudeCodeStream()
         #expect(whole.events(from: #"{"type":"assistant","message":{"content":[{"type":"text","text":"hi"},{"type":"tool_use","id":"t2","name":"x","input":{}}]}}"#)
@@ -561,30 +561,30 @@ import Testing
 }
 
 @Suite struct UpdateTests {
-    private func release(tag: String = "v0.2.0", page: String = "https://github.com/GreyNinja92/TeXfolio/releases/tag/v0.2.0",
-                         download: String = "https://github.com/GreyNinja92/TeXfolio/releases/download/v0.2.0/TeXfolio-0.2.0.zip") -> ReleaseInfo? {
+    private func release(tag: String = "v0.2.0", page: String = "https://github.com/GreyNinja92/TeXgalley/releases/tag/v0.2.0",
+                         download: String = "https://github.com/GreyNinja92/TeXgalley/releases/download/v0.2.0/TeXgalley-0.2.0.zip") -> ReleaseInfo? {
         let answer: [String: Any] = [
             "tag_name": tag, "html_url": page, "published_at": "2027-01-15T09:30:00Z",
             "body": "- **Faster:** typing\r\n- Fixes\r\n\r\n## Install\r\n\r\n1. Download",
-            "assets": [["name": "TeXfolio-0.2.0.zip.sha256", "browser_download_url": download + ".sha256"], ["name": "TeXfolio-0.2.0.zip", "browser_download_url": download]],
+            "assets": [["name": "TeXgalley-0.2.0.zip.sha256", "browser_download_url": download + ".sha256"], ["name": "TeXgalley-0.2.0.zip", "browser_download_url": download]],
         ]
-        return ReleaseInfo(json: try! JSONSerialization.data(withJSONObject: answer), repository: "GreyNinja92/TeXfolio")
+        return ReleaseInfo(json: try! JSONSerialization.data(withJSONObject: answer), repository: "GreyNinja92/TeXgalley")
     }
 
     @Test func readsARelease() throws {
         let found = try #require(release())
         #expect(found.version == "0.2.0")
-        #expect(found.download?.lastPathComponent == "TeXfolio-0.2.0.zip")
+        #expect(found.download?.lastPathComponent == "TeXgalley-0.2.0.zip")
         #expect(found.notes == "- **Faster:** typing\n- Fixes")
         #expect(found.published == Date(timeIntervalSince1970: 1_800_005_400))
     }
 
     @Test func opensOnlyItsOwnReleases() {
-        #expect(release(page: "https://example.org/TeXfolio") == nil)
-        #expect(release(page: "https://github.com/GreyNinja92/TeXfolio-fake/releases/tag/v0.2.0") == nil)
-        #expect(release(download: "https://example.org/TeXfolio.zip")?.download == nil)
+        #expect(release(page: "https://example.org/TeXgalley") == nil)
+        #expect(release(page: "https://github.com/GreyNinja92/TeXgalley-fake/releases/tag/v0.2.0") == nil)
+        #expect(release(download: "https://example.org/TeXgalley.zip")?.download == nil)
         #expect(release(tag: "nightly") == nil)
-        #expect(ReleaseInfo(json: Data("<html>".utf8), repository: "GreyNinja92/TeXfolio") == nil)
+        #expect(ReleaseInfo(json: Data("<html>".utf8), repository: "GreyNinja92/TeXgalley") == nil)
     }
 
     @Test func comparesVersionsByNumber() {

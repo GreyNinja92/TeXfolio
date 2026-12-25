@@ -1,4 +1,4 @@
-# Contributing to TeXfolio
+# Contributing to TeXgalley
 
 Thanks for helping. Bug reports with a small `.tex` file that shows the problem
 are the most useful kind of report.
@@ -10,8 +10,8 @@ and a TeX distribution such as [MacTeX](https://tug.org/mactex/).
 
 ```bash
 brew install xcodegen
-xcodegen generate          # creates TeXfolio.xcodeproj from project.yml
-open TeXfolio.xcodeproj
+xcodegen generate          # creates TeXgalley.xcodeproj from project.yml
+open TeXgalley.xcodeproj
 ```
 
 The Xcode project and the app's `Info.plist` and entitlements files are generated
@@ -39,7 +39,7 @@ from `project.yml` and aren't checked in. Change `project.yml`, then run
   overlays, popovers and the ⌘K palette in place of panels, sidebars and sheets
   where that works. Check changes in Light and Dark.
 - **Typing stays fast.** Work done on every keystroke must not grow with the
-  size of the document. `TeXfolio --benchmark` times it on a 1.7 MB file.
+  size of the document. `TeXgalley --benchmark` times it on a 1.7 MB file.
 - **Claude's tools stay inside the project.** A tool may reach open documents
   and files in their project folder, nothing else. Edits go through the text
   view so they can be undone. The MCP server stays off until the user turns it
@@ -50,8 +50,8 @@ from `project.yml` and aren't checked in. Change `project.yml`, then run
 
 ```bash
 swift test                                                         # the TeXCore package
-build/Build/Products/Debug/TeXfolio.app/Contents/MacOS/TeXfolio --selftest    # the editor, in a Debug build
-build/Build/Products/Debug/TeXfolio.app/Contents/MacOS/TeXfolio --benchmark   # per-keystroke timings
+build/Build/Products/Debug/TeXgalley.app/Contents/MacOS/TeXgalley --selftest    # the editor, in a Debug build
+build/Build/Products/Debug/TeXgalley.app/Contents/MacOS/TeXgalley --benchmark   # per-keystroke timings
 ```
 
 Add a test with every fix. Most of TeXCore's behaviour can be tested with a
@@ -70,7 +70,7 @@ Pushing a version tag tests and builds the app and publishes it on GitHub
 3. Commit and push to `main`, then tag that commit:
 
    ```bash
-   git tag -a v0.2.0 -m "TeXfolio 0.2.0"
+   git tag -a v0.2.0 -m "TeXgalley 0.2.0"
    git push origin v0.2.0
    ```
 

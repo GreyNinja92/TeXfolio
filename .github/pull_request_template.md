@@ -3,7 +3,7 @@
 **How it was tested**
 - [ ] `swift test` passes
 - [ ] The app builds with no warnings (`xcodegen generate`, then build in Xcode or with `xcodebuild`)
-- [ ] `TeXfolio --selftest` passes (Debug build), if it touches the editor, shortcuts or the assistant
+- [ ] `TeXgalley --selftest` passes (Debug build), if it touches the editor, shortcuts or the assistant
 - [ ] Checked in the app in Light and Dark, if it changes the interface
 
 **TeXShop compatibility**

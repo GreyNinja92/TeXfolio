@@ -214,7 +214,7 @@ struct CommandPalette: View {
         action("Edit Macros…", "curlybraces") { openWindow(id: WindowID.macroEditor) }
         action("New from Template…", "doc.badge.plus", keywords: "welcome stationery") { openWindow(id: WindowID.templates) }
         action("Settings…", "gearshape", keywords: "preferences") { openSettings() }
-        action("TeXfolio Help", "questionmark.circle", keywords: "manual guide shortcuts") { openWindow(id: HelpContent.windowID) }
+        action("TeXgalley Help", "questionmark.circle", keywords: "manual guide shortcuts") { openWindow(id: HelpContent.windowID) }
         action("Check for Updates…", "arrow.down.circle", keywords: "version new release") {
             openWindow(id: Updater.windowID)
             Task { await Updater.shared.check() }
@@ -240,7 +240,7 @@ struct CommandPalette: View {
         action("Go to Definition", "arrow.turn.down.right", keywords: "label cite jump") {
             if let tv = ws.textView { _ = ws.goToDefinition(at: tv.selectedRange().location) }
         }
-        action("Show Citation in BibStudio", "books.vertical") { ws.showCitationInBibStudio() }
+        action("Show Citation in TeXibid", "books.vertical") { ws.showCitationInTeXibid() }
         action("Export…", "square.and.arrow.up", keywords: "share zip archive pdf flatten arxiv") { ws.sheet = .export }
 
         for engine in AppLibrary.shared.engines where engine.id != ws.effectiveEngine.id {

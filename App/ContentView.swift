@@ -83,7 +83,7 @@ struct ContentView: View {
             case .findInProject: FindInProjectSheet(workspace: workspace)
             }
         }
-        .alert("TeXfolio", isPresented: Binding(get: { workspace.alert != nil }, set: { if !$0 { workspace.alert = nil } })) {
+        .alert("TeXgalley", isPresented: Binding(get: { workspace.alert != nil }, set: { if !$0 { workspace.alert = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(workspace.alert ?? "")
@@ -424,7 +424,7 @@ struct StatusBar: View {
                 Label("Claude connected", systemImage: "sparkles")
                     .labelStyle(.titleAndIcon)
                     .foregroundStyle(.secondary)
-                    .help("A Claude app is connected to TeXfolio and can read and edit open documents. Turn this off in Settings ▸ Assistant.")
+                    .help("A Claude app is connected to TeXgalley and can read and edit open documents. Turn this off in Settings ▸ Assistant.")
             }
 
             if !workspace.outline.isEmpty {

@@ -50,7 +50,7 @@ struct AssistantSettingsPane: View {
             }
 
             Section {
-                Toggle("Let Claude apps work in TeXfolio", isOn: $mcpEnabled)
+                Toggle("Let Claude apps work in TeXgalley", isOn: $mcpEnabled)
                     .onChange(of: mcpEnabled) { _, _ in server.applySetting() }
                 LabeledContent("Status") {
                     Text(status).foregroundStyle(.secondary)
@@ -72,7 +72,7 @@ struct AssistantSettingsPane: View {
             } header: {
                 Text("Other Claude Apps")
             } footer: {
-                Text("TeXfolio is an MCP server: Claude Desktop, Claude Code and other MCP clients on this Mac can read the documents you have open, edit them where you can undo, and typeset. They reach open documents and their project folders, nothing else, and only while TeXfolio is running. It is off until you switch it on or set a client up here. The status line shows when one is connected.")
+                Text("TeXgalley is an MCP server: Claude Desktop, Claude Code and other MCP clients on this Mac can read the documents you have open, edit them where you can undo, and typeset. They reach open documents and their project folders, nothing else, and only while TeXgalley is running. It is off until you switch it on or set a client up here. The status line shows when one is connected.")
             }
         }
         .formStyle(.grouped)
@@ -93,7 +93,7 @@ struct AssistantSettingsPane: View {
         }
         Toggle("Let Claude search the web", isOn: $webSearch)
         Toggle("Also use the MCP servers set up in Claude Code", isOn: $userServers)
-        Text("Uses the Claude Code on this Mac, signed in as you are there, so there is no key to enter. Its tools for running commands and changing files are switched off here: Claude works only through TeXfolio.")
+        Text("Uses the Claude Code on this Mac, signed in as you are there, so there is no key to enter. Its tools for running commands and changing files are switched off here: Claude works only through TeXgalley.")
             .font(.callout).foregroundStyle(.secondary)
     }
 
@@ -174,14 +174,14 @@ struct AssistantSettingsPane: View {
             let bundle = try ClaudeIntegration.makeExtension()
             if NSWorkspace.shared.urlForApplication(toOpen: bundle) != nil {
                 NSWorkspace.shared.open(bundle)
-                setupMessage = "Claude should now be asking to install TeXfolio."
+                setupMessage = "Claude should now be asking to install TeXgalley."
             } else {
                 // Nothing claims the file yet: leave it where it can be found.
-                let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0].appendingPathComponent("TeXfolio.mcpb")
+                let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0].appendingPathComponent("TeXgalley.mcpb")
                 try? FileManager.default.removeItem(at: downloads)
                 try FileManager.default.copyItem(at: bundle, to: downloads)
                 NSWorkspace.shared.activateFileViewerSelecting([downloads])
-                setupMessage = "No app on this Mac opens Claude extensions yet. TeXfolio.mcpb is in your Downloads folder: once Claude Desktop is installed, open it or drag it into Claude ▸ Settings ▸ Extensions."
+                setupMessage = "No app on this Mac opens Claude extensions yet. TeXgalley.mcpb is in your Downloads folder: once Claude Desktop is installed, open it or drag it into Claude ▸ Settings ▸ Extensions."
             }
         } catch {
             setupMessage = "Couldn’t build the extension: \(error.localizedDescription)"

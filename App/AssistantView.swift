@@ -224,7 +224,7 @@ struct ToolLabel {
 
     /// `document` names the window's file, which a call means when it names none.
     init(name: String, input: JSONValue, document: String) {
-        let tool = name.replacingOccurrences(of: "mcp__texfolio__", with: "")
+        let tool = name.replacingOccurrences(of: "mcp__texgalley__", with: "")
         let file: String? = (input["path"]?.stringValue ?? input["document"]?.stringValue).map { ($0 as NSString).lastPathComponent } ?? document
         let query = input["query"]?.stringValue.map { "“\($0)”" } ?? ""
         func make(_ running: String, _ done: String, _ symbol: String) -> (String, String, String) { (running, done, symbol) }

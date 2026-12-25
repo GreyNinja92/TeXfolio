@@ -1,6 +1,6 @@
 name: Release
 
-# Pushing a tag such as v0.1.0 builds TeXfolio and publishes it as a GitHub release.
+# Pushing a tag such as v0.1.0 builds TeXgalley and publishes it as a GitHub release.
 # The notes come from that version's section of CHANGELOG.md. See CONTRIBUTING.md.
 on:
   push:
@@ -12,7 +12,7 @@ permissions:
 jobs:
   release:
     name: Build and publish
-    # TeXfolio needs the macOS 27 SDK, which the macos-26 runners don't have.
+    # TeXgalley needs the macOS 27 SDK, which the macos-26 runners don't have.
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
@@ -43,12 +43,12 @@ jobs:
           brew install xcodegen
           xcodegen generate
           # Without the setting, Xcode adds get-task-allow, which lets debuggers attach to the app.
-          xcodebuild -project TeXfolio.xcodeproj -scheme TeXfolio -configuration Release \
+          xcodebuild -project TeXgalley.xcodeproj -scheme TeXgalley -configuration Release \
             -derivedDataPath build CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO build
 
       - name: Package it
         run: |
-          APP=build/Build/Products/Release/TeXfolio.app
+          APP=build/Build/Products/Release/TeXgalley.app
           BUILT=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$APP/Contents/Info.plist")
           if [ "$BUILT" != "$VERSION" ]; then
             echo "::error::The built app is version $BUILT, not $VERSION."
@@ -59,16 +59,16 @@ jobs:
             echo "::error::The app is signed with get-task-allow, which a release must not have."
             exit 1
           fi
-          ditto -c -k --keepParent "$APP" "TeXfolio-$VERSION.zip"
+          ditto -c -k --keepParent "$APP" "TeXgalley-$VERSION.zip"
           # What people download is the archive, so check the app that comes out of it.
-          ditto -x -k "TeXfolio-$VERSION.zip" build/unpacked
-          codesign --verify --deep --strict build/unpacked/TeXfolio.app
-          shasum -a 256 "TeXfolio-$VERSION.zip" | tee "TeXfolio-$VERSION.zip.sha256"
-          Tools/release-notes.sh "$VERSION" "TeXfolio-$VERSION.zip" > release-notes.md
+          ditto -x -k "TeXgalley-$VERSION.zip" build/unpacked
+          codesign --verify --deep --strict build/unpacked/TeXgalley.app
+          shasum -a 256 "TeXgalley-$VERSION.zip" | tee "TeXgalley-$VERSION.zip.sha256"
+          Tools/release-notes.sh "$VERSION" "TeXgalley-$VERSION.zip" > release-notes.md
 
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "TeXfolio-$VERSION.zip" "TeXfolio-$VERSION.zip.sha256" \
-            --verify-tag --title "TeXfolio $VERSION" --notes-file release-notes.md
+          gh release create "$GITHUB_REF_NAME" "TeXgalley-$VERSION.zip" "TeXgalley-$VERSION.zip.sha256" \
+            --verify-tag --title "TeXgalley $VERSION" --notes-file release-notes.md

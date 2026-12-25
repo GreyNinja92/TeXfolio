@@ -81,7 +81,7 @@ final class Shortcuts {
         Command(id: "copy-selection-or-page", title: "Copy Selection or Page", group: "Preview", defaultKeys: "⌥⌘C"),
         Command(id: "symbols", title: "Symbols…", group: "Window", defaultKeys: "⇧⌘-"),
         Command(id: "matrix-or-table", title: "Matrix or Table…", group: "Window", defaultKeys: "⇧⌘="),
-        Command(id: "texfolio-help", title: "TeXfolio Help", group: "Help", defaultKeys: "⌘?"),
+        Command(id: "texgalley-help", title: "TeXgalley Help", group: "Help", defaultKeys: "⌘?"),
         Command(id: "show-help-for-package", title: "Show Help for Package…", group: "Help", defaultKeys: "⌃⌘I"),
     ]
 

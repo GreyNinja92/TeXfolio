@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Something in TeXfolio doesn't work as it should
+about: Something in TeXgalley doesn't work as it should
 labels: bug
 ---
 
@@ -18,7 +18,7 @@ labels: bug
 ```
 
 **Versions**
-- TeXfolio: <!-- TeXfolio ▸ About TeXfolio -->
+- TeXgalley: <!-- TeXgalley ▸ About TeXgalley -->
 - macOS:
 - TeX distribution: <!-- e.g. MacTeX 2026 -->
 - Engine: <!-- pdfLaTeX, XeLaTeX, LuaLaTeX, latexmk… -->

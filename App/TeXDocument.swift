@@ -5,7 +5,7 @@ import TeXCore
 
 extension UTType {
     nonisolated static let tex = UTType(importedAs: "org.tug.tex", conformingTo: .plainText)
-    nonisolated static let texSupport = UTType(importedAs: "dev.texfolio.tex-support", conformingTo: .plainText)
+    nonisolated static let texSupport = UTType(importedAs: "dev.texgalley.tex-support", conformingTo: .plainText)
     nonisolated static let bibtex = UTType(importedAs: "org.tug.tex.bibtex", conformingTo: .plainText)
 }
 

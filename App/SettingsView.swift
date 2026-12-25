@@ -403,7 +403,7 @@ struct LibrarySettingsPane: View {
                     LabeledContent("Engines", value: "\(library.scriptEngines.count) scripts")
                     LabeledContent("Themes", value: "\(library.themes.count - EditorTheme.builtins.count) imported")
                     LabeledContent("Templates", value: "\(library.templates.count - Template.builtins.count) found")
-                    Text("TeXfolio reads engines, templates, stationery, themes, command completion and key bindings from ~/Library/TeXShop, and never changes that folder.")
+                    Text("TeXgalley reads engines, templates, stationery, themes, command completion and key bindings from ~/Library/TeXShop, and never changes that folder.")
                         .font(.callout).foregroundStyle(.secondary)
                     Button("Import TeXShop’s Macros Menu") { library.importTeXShopMacros() }
                 } else {

@@ -385,16 +385,16 @@ extension Workspace {
         window.makeKeyAndOrderFront(nil)
     }
 
-    /// Shows the citation under the cursor in BibStudio, or opens its `.bib` file.
-    func showCitationInBibStudio() {
+    /// Shows the citation under the cursor in TeXibid, or opens its `.bib` file.
+    func showCitationInTeXibid() {
         guard let tv = textView, let found = tv.key(at: tv.selectedRange().location), found.kind == .citation else {
             alert = "Put the cursor inside a \\cite{…} first."
             return
         }
-        if NSWorkspace.shared.urlForApplication(withBundleIdentifier: "dev.bibstudio.BibStudio") != nil {
+        if NSWorkspace.shared.urlForApplication(withBundleIdentifier: "dev.texibid.TeXibid") != nil {
             let pb = NSPasteboard.withUniqueName()
             pb.setString(found.key, forType: .string)
-            if NSPerformService("BibStudio/Show Reference With Cite Key", pb) { return }
+            if NSPerformService("TeXibid/Show Reference With Cite Key", pb) { return }
         }
         _ = goToDefinition(at: tv.selectedRange().location)
     }
